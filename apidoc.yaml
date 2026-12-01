@@ -1,0 +1,2689 @@
+openapi: 3.1.0
+info:
+  title: Hello Stock API
+  version: 1.20.0
+  description: >-
+    Kontrak publik Hello Stock API. Konvensi global: success single resource
+    {data}, list {data, meta:{page, per_page, total, last_page}}, aksi tanpa
+    resource {message}; error {error:{code, message, fields?, details?}} dengan
+    code dari ErrorCode. Tiket berikutnya menambah path ke spec ini dan memakai
+    helper contract test yang sama.
+servers:
+  - url: https://api.hellostcok.oneprojeck.ai.id/api/v1
+  - url: http://localhost/api/v1
+paths:             
+  /auth/register:
+    post:
+      operationId: registerStore
+      summary: Buat toko beserta admin pertama
+      x-roles: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_name, timezone, name, email, password]
+              additionalProperties: false
+              properties:
+                store_name:
+                  type: string
+                  maxLength: 200
+                timezone:
+                  type: string
+                  enum: [Asia/Jakarta, Asia/Makassar, Asia/Jayapura]
+                name:
+                  type: string
+                  maxLength: 200
+                email:
+                  type: string
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 72
+      responses:
+        '201':
+          description: Toko dan admin pertama berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '422':
+          description: Validasi gagal atau email sudah terdaftar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /auth/login:
+    post:
+      operationId: login
+      summary: Login dengan email dan kata sandi
+      x-roles: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  maxLength: 254
+                password:
+                  type: string
+                  maxLength: 72
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '401':
+          description: Kredensial salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Akun nonaktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validasi gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Terlalu banyak percobaan login
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Cabut JWT aktif
+      x-roles: [admin, petugas, pemilik]
+      responses:
+        '200':
+          description: Token dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+  /auth/me:
+    get:
+      operationId: getMe
+      summary: Profil user login
+      x-roles: [admin, petugas, pemilik]
+      responses:
+        '200':
+          description: Profil user login
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+  /contact:
+    post:
+      operationId: createContact
+      summary: Kirim pesan lewat form Kontak landing (publik)
+      x-roles: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactRequest'
+      responses:
+        '201':
+          description: Pesan diterima
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactCreateResponse'
+        '422':
+          description: Tipe atau isi pesan tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Terlalu banyak pesan dari IP ini
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    get:
+      operationId: listContactMessages
+      summary: Daftar pesan Kontak (admin)
+      x-roles: [admin]
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar pesan Kontak
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactListResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Parameter tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /store:
+    get:
+      operationId: getStore
+      summary: Baca pengaturan toko milik user login
+      x-roles: [admin, petugas, pemilik]
+      responses:
+        '200':
+          description: Data toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreResponse'
+    patch:
+      operationId: updateStore
+      summary: Ubah nama dan/atau zona waktu toko
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStoreRequest'
+      responses:
+        '200':
+          description: Toko diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreResponse'
+        '422':
+          description: Validasi gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /files/{id}/confirm:
+    post:
+      operationId: confirmFileUpload
+      summary: Verifikasi unggahan berkas terhadap deklarasi presign
+      x-roles: [admin, petugas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      responses:
+        '200':
+          description: Berkas terverifikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileMetaResponse'
+        '404':
+          description: Metadata tidak ada, atau objek belum ada di R2
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Objek tidak cocok dengan deklarasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /files/{id}/url:
+    get:
+      operationId: getFileUrl
+      summary: Minta presigned URL lihat berkas
+      x-roles: [admin, petugas, pemilik]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      responses:
+        '200':
+          description: Presigned URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileUrlResponse'
+        '410':
+          description: Berkas sudah dihapus karena retensi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /files/presign:
+    post:
+      operationId: presignFileUpload
+      summary: Buat metadata pending dan instruksi unggah langsung
+      x-roles: [admin, petugas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PresignRequest'
+      responses:
+        '201':
+          description: Metadata pending dibuat dan instruksi unggah dikembalikan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresignResponse'
+        '422':
+          description: Tipe atau ukuran berkas tidak diizinkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /users:
+    get:
+      operationId: listUsers
+      summary: Daftar user toko dengan pencarian dan filter
+      x-roles: [admin]
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [admin, petugas, pemilik]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive]
+      responses:
+        '200':
+          description: Daftar user toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserListResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Parameter tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: createUser
+      summary: Buat user baru dengan password sementara
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+      responses:
+        '201':
+          description: User dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserWithPasswordResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validasi gagal atau email sudah terdaftar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /users/{id}:
+    patch:
+      operationId: updateUser
+      summary: Ubah user, termasuk menonaktifkan
+      x-roles: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdateRequest'
+      responses:
+        '200':
+          description: User diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: User tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validasi gagal, email dipakai, atau nonaktif sendiri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /users/{id}/reset-password:
+    post:
+      operationId: resetUserPassword
+      summary: Reset password user dengan password sementara baru
+      x-roles: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      responses:
+        '200':
+          description: Password direset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserWithPasswordResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: User tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /products:
+    post:
+      operationId: createProduct
+      summary: Buat produk baru dengan stok awal nol
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreateRequest'
+      responses:
+        '201':
+          description: Produk dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validasi gagal, SKU duplikat, atau stok dikirim dari klien
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    get:
+      operationId: listProducts
+      summary: Daftar produk toko dengan pencarian dan filter
+      x-roles: [admin, petugas, pemilik]
+      x-apikey-scopes: [read]
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: location
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [name, -name, stock_qty, -stock_qty, updated_at, -updated_at]
+            default: name
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar produk (lengkap untuk admin/pemilik, ringkasan untuk petugas)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ProductListResponse'
+                  - $ref: '#/components/schemas/ProductSummaryListResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Peran tidak diizinkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Parameter tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /products/lookup:
+    get:
+      operationId: lookupProductByBarcode
+      summary: Cari produk satu toko lewat barcode (SKU)
+      x-roles: [admin, petugas, pemilik]
+      x-apikey-scopes: [read]
+      parameters:
+        - name: barcode
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        '200':
+          description: Produk ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductLookupResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Barcode tidak dikenal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Barcode tidak dikirim atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /products/{id}:
+    put:
+      operationId: updateProduct
+      summary: Ubah produk satu toko
+      x-roles: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreateRequest'
+      responses:
+        '200':
+          description: Produk diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Produk tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validasi gagal, SKU duplikat, atau stok dikirim dari klien
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    get:
+      operationId: getProduct
+      summary: Detail produk satu toko
+      x-roles: [admin, petugas, pemilik]
+      x-apikey-scopes: [read]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      responses:
+        '200':
+          description: Detail produk
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Produk tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    delete:
+      operationId: deleteProduct
+      summary: Hapus produk tanpa stok dan riwayat
+      x-roles: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      responses:
+        '200':
+          description: Produk dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Produk tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Produk masih punya stok atau riwayat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /inventory/damage:
+    post:
+      operationId: createDamage
+      summary: Catat barang rusak dengan disposisi awal dan foto QC
+      x-roles: [petugas]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DamageCreateRequest'
+      responses:
+        '201':
+          description: Barang rusak tercatat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DamageRecordResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan petugas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Produk tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Idempotency-Key dipakai ulang dengan payload berbeda
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Stok tidak cukup, foto bermasalah, atau input tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /damage-records:
+    get:
+      operationId: listDamageRecords
+      summary: Daftar barang rusak satu toko dengan filter dan paginasi
+      x-roles: [admin, petugas, pemilik]
+      parameters:
+        - name: disposition
+          in: query
+          schema:
+            type: string
+            enum: [tahan, retur, musnah]
+        - name: product_id
+          in: query
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+        - name: start_ms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            format: int64
+        - name: end_ms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            format: int64
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar barang rusak
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DamageRecordListResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Parameter tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /damage-records/{id}/disposition:
+    patch:
+      operationId: updateDamageDisposition
+      summary: Ubah disposisi barang rusak dan tambah riwayat
+      x-roles: [admin, petugas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DamageDispositionUpdateRequest'
+      responses:
+        '200':
+          description: Disposisi diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DamageRecordResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin atau petugas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Catatan rusak tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Disposisi tidak valid atau sama dengan saat ini
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /inventory/inbound:
+    post:
+      operationId: createInbound
+      summary: Catat penerimaan barang (IN) dengan foto QC
+      x-roles: [petugas]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InboundCreateRequest'
+      responses:
+        '201':
+          description: Penerimaan tersimpan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryTransactionResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan petugas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Produk tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Idempotency-Key dipakai dengan isi berbeda
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validasi gagal, barcode tidak cocok, kondisi rusak, atau foto bermasalah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /inventory/outbound:
+    post:
+      operationId: createOutbound
+      summary: Catat penjualan dengan foto kondisi sebelum muat
+      x-roles: [petugas]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutboundCreateRequest'
+      responses:
+        '201':
+          description: Penjualan tersimpan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryTransactionResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan petugas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Produk tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Idempotency-Key dipakai ulang dengan payload berbeda
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Stok tidak cukup atau input tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /inventory/opname:
+    post:
+      operationId: createOpname
+      summary: Koreksi stok hasil opname (ADJUST) dengan foto bukti
+      x-roles: [admin]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpnameCreateRequest'
+      responses:
+        '201':
+          description: Koreksi tersimpan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryTransactionResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Produk tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Idempotency-Key dipakai ulang dengan payload berbeda
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Tidak ada selisih atau input tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /inventory/transactions:
+    get:
+      operationId: listTransactions
+      summary: Daftar ledger transaksi satu toko dengan filter
+      x-roles: [admin, petugas, pemilik]
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [IN, OUT, ADJUST, DAMAGE]
+        - name: product_id
+          in: query
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+        - name: processed_by
+          in: query
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+        - name: start_ms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            format: int64
+        - name: end_ms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            format: int64
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar transaksi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryTransactionListResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Parameter tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /inventory/transactions/{id}:
+    get:
+      operationId: getTransaction
+      summary: Detail transaksi satu toko
+      x-roles: [admin, petugas, pemilik]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      responses:
+        '200':
+          description: Detail transaksi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryTransactionDetailResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Transaksi tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      summary: Ringkasan dashboard hari ini menurut zona toko
+      x-roles: [admin, pemilik]
+      responses:
+        '200':
+          description: Ringkasan dashboard
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummaryResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Peran tidak diizinkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /reports/summary:
+    get:
+      operationId: getReportSummary
+      summary: Laporan stok per produk satu toko per periode
+      x-roles: [admin, pemilik]
+      parameters:
+        - name: start_ms
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+            format: int64
+        - name: end_ms
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+            format: int64
+        - name: product_id
+          in: query
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      responses:
+        '200':
+          description: Laporan stok per produk
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSummaryResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin atau pemilik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Parameter tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /reports/exports:
+    post:
+      operationId: createReportExport
+      summary: Minta ekspor CSV asinkron dan terima job-nya
+      x-roles: [admin, pemilik]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportExportCreateRequest'
+      responses:
+        '202':
+          description: Job ekspor diterima
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportExportResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin atau pemilik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Parameter tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /reports/exports/{id}:
+    get:
+      operationId: getReportExport
+      summary: Status job ekspor CSV
+      x-roles: [admin, pemilik]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      responses:
+        '200':
+          description: Status job ekspor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportExportResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin atau pemilik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Ekspor tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+  /api-keys:
+    get:
+      operationId: listApiKeys
+      summary: Daftar API key machine-to-machine toko (tanpa secret)
+      x-roles: [admin]
+      responses:
+        '200':
+          description: Daftar API key toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyListResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: createApiKey
+      summary: Buat API key machine-to-machine baru (secret tampil sekali)
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiKeyCreateRequest'
+      responses:
+        '201':
+          description: API key dibuat; secret hanya ada di respons ini
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyWithSecretResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Parameter tidak valid atau nama sudah dipakai
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api-keys/{id}/revoke:
+    post:
+      operationId: revokeApiKey
+      summary: Cabut API key (idempoten; key tidak lagi bisa dipakai)
+      x-roles: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      responses:
+        '200':
+          description: API key dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: API key tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api-keys/{id}:
+    delete:
+      operationId: deleteApiKey
+      summary: Hapus permanen API key yang sudah dicabut
+      x-roles: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      responses:
+        '200':
+          description: API key dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+        '401':
+          description: Token tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Bukan admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: API key tidak ada atau beda toko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: API key masih aktif (cabut dulu sebelum hapus)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /health:
+    get:
+      operationId: getHealth
+      summary: Status aplikasi dan koneksi MongoDB
+      responses:
+        '200':
+          description: Aplikasi dan basis data sehat
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthData'
+        '503':
+          description: Basis data tidak tersedia
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /status:
+    get:
+      operationId: getPublicStatus
+      summary: Status operasional per komponen untuk halaman Status landing
+      x-roles: public
+      responses:
+        '200':
+          description: Status operasional tiap komponen layanan
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicStatusResponse'
+        '429':
+          description: Terlalu banyak permintaan status
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            Retry-After:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+components:
+  schemas:
+    AuthStore:
+      type: object
+      required: [id, name, timezone, is_active, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        name:
+          type: string
+        timezone:
+          type: string
+          enum: [Asia/Jakarta, Asia/Makassar, Asia/Jayapura]
+        is_active:
+          type: boolean
+        created_at:
+          type: integer
+        updated_at:
+          type: integer
+    AuthTokenResponse:
+      type: object
+      required: [token, token_type, expires_at, user, store]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+        token_type:
+          type: string
+          enum: [Bearer]
+        expires_at:
+          type: integer
+        user:
+          $ref: '#/components/schemas/AuthUser'
+        store:
+          $ref: '#/components/schemas/AuthStore'
+    AuthUser:
+      type: object
+      required: [id, store_id, name, email, role, is_active, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        store_id:
+          $ref: '#/components/schemas/ObjectId'
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, petugas, pemilik]
+        is_active:
+          type: boolean
+        created_by:
+          type: string
+          pattern: '^[0-9a-fA-F]{24}$'
+          nullable: true
+        created_at:
+          type: integer
+        updated_at:
+          type: integer
+    FileMeta:
+      type: object
+      required: [id, store_id, bucket, object_key, purpose, file_name, mime, size_bytes, status, owner_id]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        store_id:
+          $ref: '#/components/schemas/ObjectId'
+        bucket:
+          type: string
+        object_key:
+          type: string
+        purpose:
+          type: string
+          enum: [qc_photo, product_photo, export_csv]
+        file_name:
+          type: string
+        mime:
+          type: string
+        size_bytes:
+          type: integer
+          minimum: 1
+        etag:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [pending, uploaded, attached, expired, deleted]
+        owner_id:
+          $ref: '#/components/schemas/ObjectId'
+        ref_type:
+          type: string
+          nullable: true
+        ref_id:
+          type: string
+          nullable: true
+        created_at:
+          type: integer
+        uploaded_at:
+          type: integer
+          nullable: true
+        attached_at:
+          type: integer
+          nullable: true
+        expires_at:
+          type: integer
+        deleted_at:
+          type: integer
+          nullable: true
+    FileMetaResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/FileMeta'
+    FileUrlResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          type: object
+          required: [url, expires_at]
+          additionalProperties: false
+          properties:
+            url:
+              type: string
+            expires_at:
+              type: integer
+    PresignRequest:
+      type: object
+      required: [purpose, file_name, mime, size_bytes]
+      additionalProperties: false
+      properties:
+        purpose:
+          type: string
+          enum: [qc_photo, product_photo]
+        file_name:
+          type: string
+          maxLength: 200
+        mime:
+          type: string
+          enum: [image/jpeg, image/png]
+        size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 5242880
+    PresignResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          type: object
+          required: [file_id, object_key, upload_url, method, upload_headers, upload_fields, expires_at]
+          additionalProperties: false
+          properties:
+            file_id:
+              $ref: '#/components/schemas/ObjectId'
+            object_key:
+              type: string
+            upload_url:
+              type: string
+              description: 'Tujuan unggah: driver PUT = presigned URL (header ikut di-sign), driver POST = endpoint upload multipart (field ikut di-sign).'
+            method:
+              type: string
+              enum: [PUT, POST]
+            upload_headers:
+              type: object
+              nullable: true
+              additionalProperties:
+                type: string
+              properties:
+                Content-Type:
+                  type: string
+              description: 'Header yang wajib dikirim persis (driver PUT); null bila driver POST.'
+            upload_fields:
+              type: object
+              nullable: true
+              additionalProperties:
+                type: string
+              description: 'Field multipart yang wajib dikirim persis termasuk signature (driver POST); null bila driver PUT.'
+            expires_at:
+              type: integer
+    HealthData:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          type: object
+          required: [status, db]
+          additionalProperties: false
+          properties:
+            status:
+              type: string
+              enum: [ok]
+            db:
+              type: string
+              enum: [ok]
+    PublicStatusResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          type: object
+          required: [overall, checked_at, services]
+          additionalProperties: false
+          properties:
+            overall:
+              type: string
+              enum: [operational, degraded, outage]
+            checked_at:
+              type: integer
+              minimum: 1
+            services:
+              type: array
+              minItems: 5
+              maxItems: 5
+              items:
+                type: object
+                required: [id, status]
+                additionalProperties: false
+                properties:
+                  id:
+                    type: string
+                    enum: [web, api, inventory, qc, reports]
+                  status:
+                    type: string
+                    enum: [operational, degraded, outage]
+    Error:
+      type: object
+      required: [code, message]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        details:
+          type: object
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/Error'
+    PaginationMeta:
+      type: object
+      required: [page, per_page, total, last_page]
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+        last_page:
+          type: integer
+          minimum: 1
+    ObjectId:
+      type: string
+      pattern: '^[0-9a-fA-F]{24}$'
+      description: ID resource sebagai string 24-hex. JSON tidak pernah memuat _id atau objek ObjectId.
+    ErrorCode:
+      type: string
+      enum:
+        - UNAUTHENTICATED
+        - INVALID_CREDENTIALS
+        - ACCOUNT_INACTIVE
+        - TOO_MANY_ATTEMPTS
+        - FORBIDDEN_ROLE
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - INVALID_TIMESTAMP
+        - INVALID_RANGE
+        - EMAIL_TAKEN
+        - SELF_DEACTIVATE_BLOCKED
+        - SKU_DUPLICATE
+        - STOCK_READONLY
+        - DELETE_BLOCKED
+        - BARCODE_NOT_FOUND
+        - FILE_TOO_LARGE
+        - FILE_TYPE_NOT_ALLOWED
+        - UPLOAD_NOT_FOUND
+        - UPLOAD_MISMATCH
+        - FILE_EXPIRED
+        - PHOTO_REQUIRED
+        - PHOTO_ALREADY_USED
+        - CONDITION_RUSAK_USE_DAMAGE_FLOW
+        - BARCODE_MISMATCH
+        - INSUFFICIENT_STOCK
+        - NO_DIFFERENCE
+        - IDEMPOTENCY_KEY_REUSED
+        - METHOD_NOT_ALLOWED
+        - INTERNAL_ERROR
+    LogoutResponse:
+      type: object
+      required: [message]
+      additionalProperties: false
+      properties:
+        message:
+          type: string
+    MeResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          type: object
+          required: [user, store]
+          additionalProperties: false
+          properties:
+            user:
+              $ref: '#/components/schemas/MeUser'
+            store:
+              $ref: '#/components/schemas/MeStore'
+    MeUser:
+      type: object
+      required: [id, store_id, name, email, role, is_active, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        store_id:
+          $ref: '#/components/schemas/ObjectId'
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, petugas, pemilik]
+        is_active:
+          type: boolean
+        created_by:
+          type: string
+          nullable: true
+        created_at:
+          type: integer
+        updated_at:
+          type: integer
+    MeStore:
+      type: object
+      required: [id, name, timezone, is_active, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        name:
+          type: string
+        timezone:
+          type: string
+          enum: [Asia/Jakarta, Asia/Makassar, Asia/Jayapura]
+        is_active:
+          type: boolean
+        created_at:
+          type: integer
+        updated_at:
+          type: integer
+
+    ContactMessage:
+      type: object
+      required: [id, name, email, message, created_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        name:
+          type: string
+        email:
+          type: string
+        message:
+          type: string
+        created_at:
+          type: integer
+    ContactRequest:
+      type: object
+      required: [name, email, message]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          maxLength: 254
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ContactCreateResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          type: object
+          required: [id, received_at]
+          additionalProperties: false
+          properties:
+            id:
+              $ref: '#/components/schemas/ObjectId'
+            received_at:
+              type: integer
+    ContactListResponse:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactMessage'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    StoreResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/Store'
+    Store:
+      type: object
+      required: [id, name, timezone, is_active, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        name:
+          type: string
+        timezone:
+          type: string
+          enum: [Asia/Jakarta, Asia/Makassar, Asia/Jayapura]
+        is_active:
+          type: boolean
+        created_at:
+          type: integer
+        updated_at:
+          type: integer
+    UpdateStoreRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 120
+        timezone:
+          type: string
+          enum: [Asia/Jakarta, Asia/Makassar, Asia/Jayapura]
+    UserItem:
+      type: object
+      required: [id, store_id, name, email, role, is_active, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        store_id:
+          $ref: '#/components/schemas/ObjectId'
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, petugas, pemilik]
+        is_active:
+          type: boolean
+        created_by:
+          type: string
+          pattern: '^[0-9a-fA-F]{24}$'
+          nullable: true
+        created_at:
+          type: integer
+        updated_at:
+          type: integer
+    UserListResponse:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserItem'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    UserCreateRequest:
+      type: object
+      required: [name, email, role]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          maxLength: 254
+        role:
+          type: string
+          enum: [admin, petugas, pemilik]
+    UserWithPasswordResponse:
+      type: object
+      required: [data, temporary_password]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/UserItem'
+        temporary_password:
+          type: string
+          minLength: 12
+    UserResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/UserItem'
+    UserUpdateRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          maxLength: 254
+        role:
+          type: string
+          enum: [admin, petugas, pemilik]
+        is_active:
+          type: boolean
+    Product:
+      type: object
+      required: [id, store_id, sku, name, category, location, stock_qty, image_file_id, image_url, has_history, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        store_id:
+          $ref: '#/components/schemas/ObjectId'
+        sku:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        stock_qty:
+          type: integer
+          minimum: 0
+        image_file_id:
+          type: string
+          pattern: '^[0-9a-fA-F]{24}$'
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
+        has_history:
+          type: boolean
+        created_at:
+          type: integer
+        updated_at:
+          type: integer
+    ProductResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/Product'
+    ProductSummary:
+      type: object
+      required: [id, sku, name, location, stock_qty]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        sku:
+          type: string
+        name:
+          type: string
+        location:
+          type: string
+          nullable: true
+        stock_qty:
+          type: integer
+          minimum: 0
+    ProductLookupResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/ProductSummary'
+    ProductCreateRequest:
+      type: object
+      required: [sku, name]
+      additionalProperties: false
+      properties:
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[A-Za-z0-9-]+$'
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        category:
+          type: string
+          maxLength: 60
+          nullable: true
+        location:
+          type: string
+          maxLength: 60
+          nullable: true
+        image_file_id:
+          $ref: '#/components/schemas/ObjectId'
+    ProductListResponse:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    ProductSummaryListResponse:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    OpnameCreateRequest:
+      type: object
+      required: [product_id, physical_qty, reason, qc_file_id]
+      additionalProperties: false
+      properties:
+        product_id:
+          $ref: '#/components/schemas/ObjectId'
+        physical_qty:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+        qc_file_id:
+          $ref: '#/components/schemas/ObjectId'
+    InboundCreateRequest:
+      type: object
+      required: [product_id, barcode, qty, supplier, condition, qc_file_id]
+      additionalProperties: false
+      properties:
+        product_id:
+          $ref: '#/components/schemas/ObjectId'
+        barcode:
+          type: string
+          minLength: 1
+          maxLength: 64
+        qty:
+          type: integer
+          minimum: 1
+        supplier:
+          type: string
+          minLength: 1
+          maxLength: 120
+        condition:
+          type: string
+          enum: [baik, rusak]
+        qc_file_id:
+          $ref: '#/components/schemas/ObjectId'
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+    InventoryTransaction:
+      type: object
+      required: [id, code, product_id, type, qty, stock_before, stock_after, partner, qc_file_id, processed_by, notes, created_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        code:
+          type: string
+        product_id:
+          $ref: '#/components/schemas/ObjectId'
+        type:
+          type: string
+          enum: [IN, OUT, ADJUST, DAMAGE]
+        qty:
+          type: integer
+        stock_before:
+          type: integer
+          minimum: 0
+        stock_after:
+          type: integer
+          minimum: 0
+        partner:
+          type: string
+          nullable: true
+        qc_file_id:
+          type: string
+          pattern: '^[0-9a-fA-F]{24}$'
+          nullable: true
+        processed_by:
+          $ref: '#/components/schemas/ObjectId'
+        notes:
+          type: string
+          nullable: true
+        created_at:
+          type: integer
+    InventoryTransactionResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/InventoryTransaction'
+    InventoryTransactionListResponse:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryTransaction'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    InventoryTransactionDetail:
+      allOf:
+        - $ref: '#/components/schemas/InventoryTransaction'
+        - type: object
+          required: [product, processed_by_name, qc_photo_url]
+          properties:
+            product:
+              $ref: '#/components/schemas/ProductSummary'
+            processed_by_name:
+              type: string
+              nullable: true
+            qc_photo_url:
+              type: string
+              nullable: true
+    InventoryTransactionDetailResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/InventoryTransactionDetail'
+    OutboundCreateRequest:
+      type: object
+      required: [product_id, qty, buyer, qc_file_id]
+      additionalProperties: false
+      properties:
+        product_id:
+          $ref: '#/components/schemas/ObjectId'
+        qty:
+          type: integer
+          minimum: 1
+        buyer:
+          type: string
+          minLength: 1
+          maxLength: 120
+        qc_file_id:
+          $ref: '#/components/schemas/ObjectId'
+    DamageCreateRequest:
+      type: object
+      required: [product_id, qty, source, disposition, note, qc_file_id]
+      additionalProperties: false
+      properties:
+        product_id:
+          $ref: '#/components/schemas/ObjectId'
+        qty:
+          type: integer
+          minimum: 1
+        source:
+          type: string
+          enum: [penerimaan, toko]
+        disposition:
+          type: string
+          enum: [tahan, retur, musnah]
+        note:
+          type: string
+          minLength: 3
+          maxLength: 500
+        qc_file_id:
+          $ref: '#/components/schemas/ObjectId'
+    DamageDispositionHistoryEntry:
+      type: object
+      required: [disposition, by, at]
+      additionalProperties: false
+      properties:
+        disposition:
+          type: string
+          enum: [tahan, retur, musnah]
+        by:
+          $ref: '#/components/schemas/ObjectId'
+        at:
+          type: integer
+    DamageRecord:
+      type: object
+      required: [id, code, product_id, qty, source, disposition, disposition_history, note, qc_file_id, transaction_id, processed_by, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        code:
+          type: string
+        product_id:
+          $ref: '#/components/schemas/ObjectId'
+        qty:
+          type: integer
+          minimum: 1
+        source:
+          type: string
+          enum: [penerimaan, toko]
+        disposition:
+          type: string
+          enum: [tahan, retur, musnah]
+        disposition_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/DamageDispositionHistoryEntry'
+        note:
+          type: string
+        qc_file_id:
+          $ref: '#/components/schemas/ObjectId'
+        transaction_id:
+          type: string
+          pattern: '^[0-9a-fA-F]{24}$'
+          nullable: true
+        processed_by:
+          $ref: '#/components/schemas/ObjectId'
+        created_at:
+          type: integer
+        updated_at:
+          type: integer
+    DamageRecordResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/DamageRecord'
+    DamageRecordListResponse:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DamageRecord'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    DamageDispositionUpdateRequest:
+      type: object
+      required: [disposition]
+      additionalProperties: false
+      properties:
+        disposition:
+          type: string
+          enum: [tahan, retur, musnah]
+    DashboardPeriod:
+      type: object
+      required: [start_ms, end_ms, timezone]
+      additionalProperties: false
+      properties:
+        start_ms:
+          type: integer
+        end_ms:
+          type: integer
+        timezone:
+          type: string
+    DashboardCards:
+      type: object
+      required: [stock_total, inbound_qty, outbound_qty, adjust_qty]
+      additionalProperties: false
+      properties:
+        stock_total:
+          type: integer
+        inbound_qty:
+          type: integer
+        outbound_qty:
+          type: integer
+        adjust_qty:
+          type: integer
+    DashboardSummary:
+      type: object
+      required: [period, cards, recent_transactions, units_on_hold]
+      additionalProperties: false
+      properties:
+        period:
+          $ref: '#/components/schemas/DashboardPeriod'
+        cards:
+          $ref: '#/components/schemas/DashboardCards'
+        recent_transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryTransaction'
+        units_on_hold:
+          type: integer
+    DashboardSummaryResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/DashboardSummary'
+    ReportSummaryPeriod:
+      type: object
+      required: [start_ms, end_ms, timezone]
+      additionalProperties: false
+      properties:
+        start_ms:
+          type: integer
+          minimum: 0
+          format: int64
+        end_ms:
+          type: integer
+          minimum: 0
+          format: int64
+        timezone:
+          type: string
+          enum: [Asia/Jakarta, Asia/Makassar, Asia/Jayapura]
+    ReportSummaryRow:
+      type: object
+      required: [product_id, sku, name, stock_start, in_qty, out_qty, adjust_qty, damage_qty, stock_end]
+      additionalProperties: false
+      properties:
+        product_id:
+          $ref: '#/components/schemas/ObjectId'
+        sku:
+          type: string
+        name:
+          type: string
+        stock_start:
+          type: integer
+          minimum: 0
+        in_qty:
+          type: integer
+          minimum: 0
+        out_qty:
+          type: integer
+        adjust_qty:
+          type: integer
+        damage_qty:
+          type: integer
+        stock_end:
+          type: integer
+          minimum: 0
+    ReportDamageSummary:
+      type: object
+      required: [tahan, retur, musnah]
+      additionalProperties: false
+      properties:
+        tahan:
+          type: integer
+          minimum: 0
+        retur:
+          type: integer
+          minimum: 0
+        musnah:
+          type: integer
+          minimum: 0
+    ReportSummary:
+      type: object
+      required: [period, rows, transactions, damage_summary]
+      additionalProperties: false
+      properties:
+        period:
+          $ref: '#/components/schemas/ReportSummaryPeriod'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSummaryRow'
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryTransaction'
+        damage_summary:
+          $ref: '#/components/schemas/ReportDamageSummary'
+    ReportSummaryResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/ReportSummary'
+    ReportExportCreateRequest:
+      type: object
+      required: [type, start_ms, end_ms]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum: [produk, transaksi]
+        start_ms:
+          type: integer
+          minimum: 0
+          format: int64
+        end_ms:
+          type: integer
+          minimum: 0
+          format: int64
+        product_id:
+          $ref: '#/components/schemas/ObjectId'
+    ReportExportFilters:
+      type: object
+      required: [start_ms, end_ms, product_id]
+      additionalProperties: false
+      properties:
+        start_ms:
+          type: integer
+          minimum: 0
+          format: int64
+        end_ms:
+          type: integer
+          minimum: 0
+          format: int64
+        product_id:
+          type: string
+          pattern: '^[0-9a-fA-F]{24}$'
+          nullable: true
+    ReportExport:
+      type: object
+      required: [id, type, status, filters, file_id, download_url, requested_by, created_at, finished_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        type:
+          type: string
+          enum: [produk, transaksi]
+        status:
+          type: string
+          enum: [diproses, siap, gagal]
+        filters:
+          $ref: '#/components/schemas/ReportExportFilters'
+        file_id:
+          type: string
+          pattern: '^[0-9a-fA-F]{24}$'
+          nullable: true
+        download_url:
+          type: string
+          nullable: true
+        requested_by:
+          $ref: '#/components/schemas/ObjectId'
+        created_at:
+          type: integer
+        finished_at:
+          type: integer
+          nullable: true
+    ReportExportResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/ReportExport'
+    ApiKey:
+      type: object
+      required: [id, store_id, name, prefix, scopes, owner_user_id, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        store_id:
+          $ref: '#/components/schemas/ObjectId'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        prefix:
+          type: string
+          minLength: 8
+          maxLength: 8
+        scopes:
+          type: array
+          items:
+            type: string
+            enum: [read, write]
+        owner_user_id:
+          $ref: '#/components/schemas/ObjectId'
+        last_used_at:
+          type: integer
+          nullable: true
+        revoked_at:
+          type: integer
+          nullable: true
+        expires_at:
+          type: integer
+          nullable: true
+        created_at:
+          type: integer
+        updated_at:
+          type: integer
+    ApiKeyListResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiKey'
+    ApiKeyResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/ApiKey'
+    ApiKeyCreateRequest:
+      type: object
+      required: [name, scopes]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        scopes:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum: [read, write]
+        expires_at:
+          type: integer
+          minimum: 0
+    ApiKeyWithSecretResponse:
+      type: object
+      required: [data, api_key]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/ApiKey'
+        api_key:
+          type: string
+          pattern: '^mbl_live_[0-9a-f]{32}$'
