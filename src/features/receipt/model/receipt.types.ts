@@ -15,4 +15,6 @@ export type ReceiptInput = {
   quantity: number
   condition: string
   photoName?: string | null
+  photoFile?: File
+  qcFileId?: string
 }
