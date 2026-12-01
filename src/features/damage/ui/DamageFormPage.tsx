@@ -37,6 +37,7 @@ export function DamageFormPage() {
   const [quantity, setQuantity] = useState(params.get('qty') ?? '1')
   const [note, setNote] = useState('')
   const [photoName, setPhotoName] = useState<string | null>(null)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [disposition, setDisposition] = useState(dispositions[0])
   const [saving, setSaving] = useState(false)
 
@@ -59,7 +60,7 @@ export function DamageFormPage() {
   const product = stocks.find((item) => item.sku === sku) ?? null
   const count = Number(quantity)
   const copies = Number.isInteger(count) && count >= 1 ? count : 0
-  const ready = Boolean(product && copies && note.trim() && photoName && disposition)
+  const ready = Boolean(product && copies && note.trim() && photoFile && disposition)
   const tooMany = disposition === 'Musnah' && product !== null && copies > product.quantity
 
   function choosePhoto(file: File | undefined) {
@@ -70,6 +71,7 @@ export function DamageFormPage() {
       return
     }
     setPhotoName(file.name)
+    setPhotoFile(file)
   }
 
   async function save() {
@@ -85,6 +87,7 @@ export function DamageFormPage() {
         note: note.trim(),
         disposition,
         photoName: photoName ?? '',
+        photoFile: photoFile ?? undefined,
       })
       toast.success('Catatan kerusakan tersimpan.', created.data.code)
       navigate(`/barang-rusak/${created.data.id}`)
