@@ -1,40 +1,100 @@
 import { api } from '@/shared/api/client.ts'
+import { uploadFile } from '@/shared/api/files.api.ts'
+import { toStockHistory, toStockItem, type ApiProduct, type ApiTransaction } from '@/shared/api/mappers.ts'
+import { fetchAllPages } from '@/shared/api/pagination.ts'
 import type { StockDetailResponse, StockInput, StockItemResponse, StockListResponse } from '../model/stock.types.ts'
 
-export function getStocks() {
-  return api<StockListResponse>('/stocks')
+async function productMap() {
+  const products = await fetchAllPages<ApiProduct>('/products')
+  return new Map(products.map((item) => [item.id, item]))
 }
 
-export function lookupStock(code: string) {
-  return api<StockItemResponse>(`/stocks/lookup?code=${encodeURIComponent(code)}`)
+export async function loadProductMap() {
+  return productMap()
 }
 
-export function getStock(id: string) {
-  return api<StockDetailResponse>(`/stocks/${id}`)
+export async function getStocks() {
+  const products = await fetchAllPages<ApiProduct>('/products')
+  return { data: products.map(toStockItem) } satisfies StockListResponse
 }
 
-export function createStock(input: StockInput) {
-  return api<StockItemResponse>('/stocks', {
+export async function lookupStock(code: string) {
+  const result = await api<{
+    data: { id: string; sku: string; name: string; location: string | null; stock_qty: number }
+  }>(`/products/lookup?barcode=${encodeURIComponent(code)}`)
+  const summary = result.data
+  return {
+    data: {
+      id: summary.id,
+      sku: summary.sku,
+      name: summary.name,
+      category: '',
+      location: summary.location ?? '',
+      quantity: summary.stock_qty,
+      price: 0,
+      unit: 'pcs',
+      photoName: null,
+      photoUploadedAt: null,
+      photoData: null,
+    },
+  } satisfies StockItemResponse
+}
+
+export async function getStock(id: string) {
+  const [product, transactions] = await Promise.all([
+    api<{ data: ApiProduct }>(`/products/${id}`),
+    fetchAllPages<ApiTransaction>('/inventory/transactions', { product_id: id }),
+  ])
+  const item = toStockItem(product.data)
+  return {
+    data: item,
+    history: transactions.map((tx) => toStockHistory(tx, item.sku)),
+  } satisfies StockDetailResponse
+}
+
+async function resolveImageId(input: StockInput) {
+  if (input.imageFileId) return input.imageFileId
+  if (input.photoFile) return uploadFile(input.photoFile, 'product_photo')
+  return undefined
+}
+
+export async function createStock(input: StockInput) {
+  const image_file_id = await resolveImageId(input)
+  const result = await api<{ data: ApiProduct }>('/products', {
     method: 'POST',
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      sku: input.sku.trim(),
+      name: input.name.trim(),
+      category: input.category.trim() || null,
+      location: input.location?.trim() || null,
+      ...(image_file_id ? { image_file_id } : {}),
+    }),
   })
+  return { data: toStockItem(result.data) } satisfies StockItemResponse
 }
 
-export function updateStock(id: string, input: StockInput) {
-  return api<StockItemResponse>(`/stocks/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(input),
+export async function updateStock(id: string, input: StockInput) {
+  const image_file_id = await resolveImageId(input)
+  const result = await api<{ data: ApiProduct }>(`/products/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      sku: input.sku.trim(),
+      name: input.name.trim(),
+      category: input.category.trim() || null,
+      location: input.location?.trim() || null,
+      ...(image_file_id ? { image_file_id } : {}),
+    }),
   })
+  return { data: toStockItem(result.data) } satisfies StockItemResponse
 }
 
-export function deleteStock(id: string) {
-  return api<StockItemResponse>(`/stocks/${id}`, {
-    method: 'DELETE',
-  })
+export async function deleteStock(id: string) {
+  const detail = await api<{ data: ApiProduct }>(`/products/${id}`)
+  const item = toStockItem(detail.data)
+  await api(`/products/${id}`, { method: 'DELETE' })
+  return { data: item } satisfies StockItemResponse
 }
 
-export function resetStocks() {
-  return api<StockListResponse>('/stocks/reset', {
-    method: 'POST',
-  })
+export async function resetStocks() {
+  throw new Error('Reset stok tidak tersedia di API produksi.')
 }
