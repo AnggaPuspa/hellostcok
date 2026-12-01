@@ -16,10 +16,12 @@ import { PasswordField } from './PasswordField.tsx'
 export function RegisterPage() {
   const navigate = useNavigate()
   const toast = useToast()
+  const [storeName, setStoreName] = useState('')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [timezone, setTimezone] = useState('Asia/Jakarta')
   const [error, setError] = useState<string | null>(null)
 
   if (getSession()) return <Navigate to="/dashboard" replace />
@@ -31,7 +33,7 @@ export function RegisterPage() {
       toast.error('Kata sandi tidak sama.', 'Isi konfirmasi dengan kata sandi yang sama.')
       return
     }
-    const message = await register({ name, email, password })
+    const message = await register({ name, email, password, storeName, timezone })
     if (message) {
       setError(message)
       toast.error('Daftar gagal.', message)
@@ -54,7 +56,16 @@ export function RegisterPage() {
         {error ? <Alert title={error} /> : null}
         <TextField
           size="lg"
-          label="Nama"
+          label="Nama toko"
+          name="store_name"
+          value={storeName}
+          onChange={(event) => setStoreName(event.target.value)}
+          placeholder="Toko Saya"
+          required
+        />
+        <TextField
+          size="lg"
+          label="Nama admin"
           name="name"
           autoComplete="name"
           value={name}
@@ -72,6 +83,19 @@ export function RegisterPage() {
           onChange={(event) => setEmail(event.target.value)}
           required
         />
+        <label className="hs-field">
+          <span className="hs-field-label">Zona waktu</span>
+          <select
+            className="hs-input hs-input-lg"
+            name="timezone"
+            value={timezone}
+            onChange={(event) => setTimezone(event.target.value)}
+          >
+            <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
+            <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
+            <option value="Asia/Jayapura">Asia/Jayapura (WIT)</option>
+          </select>
+        </label>
         <PasswordField label="Kata sandi" name="password" autoComplete="new-password" value={password} onChange={setPassword} />
         <PasswordField label="Konfirmasi kata sandi" name="confirm" autoComplete="new-password" value={confirm} onChange={setConfirm} />
         <Button type="submit" size="lg" block>
