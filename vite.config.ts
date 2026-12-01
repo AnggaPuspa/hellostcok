@@ -12,7 +12,11 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:4000',
+      '/api/v1': {
+        target: 'https://api.hellostcok.oneprojeck.ai.id',
+        changeOrigin: true,
+        secure: true,
+      },
     },
   },
 })
