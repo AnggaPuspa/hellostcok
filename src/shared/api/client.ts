@@ -1,3 +1,6 @@
+import { resolveApiUrl } from '@/shared/api/config.ts'
+import { getAccessToken } from '@/shared/api/token.ts'
+
 export class ApiError extends Error {
   status: number
 
@@ -8,33 +11,56 @@ export class ApiError extends Error {
   }
 }
 
-type ErrorBody = {
+type ErrorEnvelope = {
+  error?: { message?: string }
   message?: string
 }
 
+function errorMessage(payload: unknown, fallback: string) {
+  if (!payload || typeof payload !== 'object') return fallback
+  const body = payload as ErrorEnvelope
+  if (body.error?.message) return body.error.message
+  if (body.message) return body.message
+  return fallback
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    headers: {
-      Accept: 'application/json',
-      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-      ...init?.headers,
-    },
-  })
+  const token = getAccessToken()
+  const headers = new Headers(init?.headers)
+  headers.set('Accept', 'application/json')
+  if (init?.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
+  const response = await fetch(resolveApiUrl(path), { ...init, headers })
 
   if (response.status === 204) {
     return undefined as T
   }
 
-  const payload = (await response.json().catch(() => null)) as ErrorBody | T | null
+  const payload = (await response.json().catch(() => null)) as T | ErrorEnvelope | null
 
   if (!response.ok) {
-    const message =
-      payload && typeof payload === 'object' && 'message' in payload && payload.message
-        ? payload.message
-        : 'Request gagal'
-    throw new ApiError(message, response.status)
+    throw new ApiError(errorMessage(payload, 'Request gagal'), response.status)
   }
 
   return payload as T
+}
+
+export async function apiBlob(path: string, init?: RequestInit) {
+  const token = getAccessToken()
+  const headers = new Headers(init?.headers)
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
+  const response = await fetch(resolveApiUrl(path), { ...init, headers })
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null)
+    throw new ApiError(errorMessage(payload, 'Request gagal'), response.status)
+  }
+  return response.blob()
 }
