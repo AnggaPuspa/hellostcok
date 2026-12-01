@@ -87,7 +87,8 @@ export function StockPage() {
     setLoading(true)
     setError(null)
     try {
-      const list = await resetStocks()
+      await resetStocks()
+      const list = await getStocks()
       setStocks(list.data)
       setServerOk(true)
     } catch (err) {
