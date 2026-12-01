@@ -15,6 +15,7 @@ import { StageTabs } from '@/shared/ui/molecules/StageTabs.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
+import { photoProblem } from '@/features/stock/model/product.form.ts'
 import { createOpname } from '../api/opname.api.ts'
 import {
   adjMark,
@@ -55,6 +56,8 @@ export function OpnameFormPage() {
   const [triedContinue, setTriedContinue] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState<Opname | null>(null)
+  const [photoName, setPhotoName] = useState<string | null>(null)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
 
   useEffect(() => {
     let active = true
@@ -124,9 +127,24 @@ export function OpnameFormPage() {
     setStage('confirm')
   }
 
+  function choosePhoto(file: File | undefined) {
+    if (!file) return
+    const problem = photoProblem(file)
+    if (problem) {
+      toast.error('Foto bukti ditolak.', problem)
+      return
+    }
+    setPhotoName(file.name)
+    setPhotoFile(file)
+  }
+
   async function save() {
     if (!product || count === null || !reasonReady) {
       toast.error('Koreksi belum lengkap.', reasonRequired)
+      return
+    }
+    if (!photoFile) {
+      toast.error('Foto bukti belum ada.', 'Unggah foto sebelum konfirmasi koreksi.')
       return
     }
     setSaving(true)
@@ -135,6 +153,7 @@ export function OpnameFormPage() {
         sku: product.sku,
         counted: count,
         reason: reason.trim(),
+        photoFile,
       })
       setSaved(created.data)
       toast.success(successTitle, created.data.code)
@@ -304,6 +323,22 @@ export function OpnameFormPage() {
                   onChange={(event) => setReason(event.target.value)}
                 />
                 {stage === 'count' && reasonInvalid ? <Text className="product-alert">{reasonRequired}</Text> : null}
+                {stage === 'confirm' ? (
+                  <div className="receipt-upload">
+                    <Heading level={3}>Foto bukti opname</Heading>
+                    <Text>{photoName ? `${photoName} · Tersedia` : 'Belum ada foto bukti'}</Text>
+                    <Button variant="secondary" onClick={() => document.getElementById('opname-file')?.click()}>
+                      {photoName ? 'Ganti foto' : 'Pilih file'}
+                    </Button>
+                    <input
+                      id="opname-file"
+                      type="file"
+                      accept="image/jpeg,image/png"
+                      hidden
+                      onChange={(event) => choosePhoto(event.target.files?.[0])}
+                    />
+                  </div>
+                ) : null}
                 <Text className="product-block">{pendingNote(product.quantity, product.unit)}</Text>
                 <div className="product-form-actions">
                   <Button variant="secondary" onClick={() => setStage(stage === 'confirm' ? 'count' : 'pick')}>
@@ -314,7 +349,7 @@ export function OpnameFormPage() {
                       Lanjut ke konfirmasi
                     </Button>
                   ) : (
-                    <Button disabled={saving} onClick={() => void save()}>
+                    <Button disabled={saving || !photoFile} onClick={() => void save()}>
                       Konfirmasi koreksi
                     </Button>
                   )}
