@@ -32,7 +32,7 @@ export function LoginPage() {
       .catch(() => {
         if (!active) return
         setDemos([])
-        toast.error('Daftar akun demo gagal dimuat.', 'Periksa fake server, lalu muat ulang halaman.')
+        toast.error('Daftar akun demo tidak tersedia.', 'Gunakan email dan kata sandi yang terdaftar di toko.')
       })
     return () => {
       active = false
@@ -66,7 +66,6 @@ export function LoginPage() {
       toast.error('Masuk sebagai akun itu gagal.', 'Akun nonaktif atau server tidak menjawab.')
       return
     }
-    toast.success('Berhasil masuk.', session.name)
     navigate('/dashboard')
   }
 
