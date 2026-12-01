@@ -50,6 +50,7 @@ export function ProductFormPage() {
   const [price, setPrice] = useState(0)
   const [photoName, setPhotoName] = useState<string | null>(null)
   const [photoData, setPhotoData] = useState<string | null>(null)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoUploadedAt, setPhotoUploadedAt] = useState<string | null>(null)
   const [fileRejected, setFileRejected] = useState(false)
   const [ready, setReady] = useState(!editing)
@@ -108,6 +109,7 @@ export function ProductFormPage() {
       return
     }
     setFileRejected(false)
+    setPhotoFile(file)
     const reader = new FileReader()
     reader.onload = () => {
       setPhotoData(String(reader.result))
@@ -129,6 +131,7 @@ export function ProductFormPage() {
       photoName,
       photoData,
       photoUploadedAt,
+      ...(photoFile ? { photoFile } : {}),
     }
     try {
       if (id) {
