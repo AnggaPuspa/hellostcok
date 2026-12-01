@@ -23,6 +23,8 @@ export type StockInput = {
   photoName?: string | null
   photoUploadedAt?: string | null
   photoData?: string | null
+  photoFile?: File
+  imageFileId?: string
 }
 
 export type StockHistory = {
