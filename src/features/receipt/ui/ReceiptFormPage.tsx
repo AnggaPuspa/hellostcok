@@ -16,7 +16,7 @@ import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { StageTabs } from '@/shared/ui/molecules/StageTabs.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
-import { createReceipt, updateReceiptPhoto } from '../api/receipt.api.ts'
+import { createReceipt } from '../api/receipt.api.ts'
 import { flows, type FlowKind } from '../model/flow.ts'
 import { checkingLabel, checkingNote, conditionHint, conditions, incomingCount, maxStockHint, notFoundMessage, photoEmpty, photoReady, quantityLine, saleForecast, saleRejected, scanHint, stockAfter, stockDelta, stockForecast, stockKept, stockLimitHint } from '../model/receipt.form.ts'
 
@@ -53,6 +53,7 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
   const [quantity, setQuantity] = useState(flow.defaultQuantity)
   const [condition, setCondition] = useState(conditions[0])
   const [photoName, setPhotoName] = useState<string | null>(null)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState<SavedReceipt | null>(null)
 
@@ -120,10 +121,7 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
       return
     }
     setPhotoName(file.name)
-    if (!saved) return
-    updateReceiptPhoto(saved.id, file.name, flow.api).catch((error: unknown) => {
-      toast.error('Foto QC gagal diganti.', failureText(error, 'Nama file tidak tersimpan.'))
-    })
+    setPhotoFile(file)
   }
 
   async function save() {
@@ -135,7 +133,7 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
       toast.error('Jumlah ditolak.', saleRejected(copies, product.quantity, product.unit))
       return
     }
-    if (!photoName) {
+    if (!photoFile) {
       toast.error('Foto QC belum ada.', flow.photoMissing)
       return
     }
@@ -147,6 +145,7 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
         quantity: copies,
         condition,
         photoName,
+        photoFile,
       }, flow.api)
       setSaved({
         id: created.data.id,
@@ -328,7 +327,7 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
               <Button variant="secondary" onClick={() => setStage('data')}>
                 Kembali
               </Button>
-              <Button disabled={saving || !photoName} onClick={() => void save()}>
+              <Button disabled={saving || !photoFile} onClick={() => void save()}>
                 {flow.saveLabel}
               </Button>
             </div>
