@@ -85,7 +85,7 @@ export function UsersPage() {
   async function confirmReset() {
     if (dialog?.kind !== 'reset') return
     try {
-      const result = await resetAccountPassword(dialog.account.email)
+      const result = await resetAccountPassword(dialog.account.id)
       setDialog(null)
       toast.success('Kata sandi direset.', dialog.account.name)
       navigate('/pengguna/hasil', {
@@ -100,7 +100,7 @@ export function UsersPage() {
   async function confirmActive(active: boolean) {
     if (!dialog || dialog.kind === 'reset') return
     try {
-      const updated = await setAccountActive(dialog.account.email, active)
+      const updated = await setAccountActive(dialog.account.id, active)
       if (!updated) {
         toast.error('Pengguna gagal dinonaktifkan.', 'Akun yang sedang masuk tidak bisa dinonaktifkan.')
         return
