@@ -18,4 +18,6 @@ export type DamageInput = {
   note: string
   disposition: string
   photoName: string
+  photoFile?: File
+  qcFileId?: string
 }
