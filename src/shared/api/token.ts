@@ -1,0 +1,13 @@
+const tokenKey = 'hello-stock-token'
+
+export function getAccessToken() {
+  return localStorage.getItem(tokenKey)
+}
+
+export function setAccessToken(token: string) {
+  localStorage.setItem(tokenKey, token)
+}
+
+export function clearAccessToken() {
+  localStorage.removeItem(tokenKey)
+}
