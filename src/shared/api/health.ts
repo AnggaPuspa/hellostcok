@@ -5,6 +5,10 @@ export type HealthResponse = {
   service: string
 }
 
-export function getHealth() {
-  return api<HealthResponse>('/health')
+export async function getHealth() {
+  const result = await api<{ data: { status: string; db: string } }>('/health')
+  return {
+    ok: result.data.status === 'ok' && result.data.db === 'ok',
+    service: 'Hello Stock API',
+  } satisfies HealthResponse
 }
