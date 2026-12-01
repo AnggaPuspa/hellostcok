@@ -16,4 +16,6 @@ export type OpnameInput = {
   sku: string
   counted: number
   reason: string
+  photoFile?: File
+  qcFileId?: string
 }
