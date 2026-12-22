@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import arrow from '@/assets/auth/arrow-right.svg'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { Heading } from '@/shared/ui/atoms/Heading.tsx'
@@ -15,6 +15,9 @@ import { PasswordField } from './PasswordField.tsx'
 
 export function RegisterPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const plan = searchParams.get('plan')
+  const planQuery = plan ? `?plan=${encodeURIComponent(plan)}` : ''
   const toast = useToast()
   const [storeName, setStoreName] = useState('')
   const [name, setName] = useState('')
@@ -24,7 +27,7 @@ export function RegisterPage() {
   const [timezone, setTimezone] = useState('Asia/Jakarta')
   const [error, setError] = useState<string | null>(null)
 
-  if (getSession()) return <Navigate to="/dashboard" replace />
+  if (getSession()) return <Navigate to={plan ? `/langganan${planQuery}` : '/dashboard'} replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -40,7 +43,7 @@ export function RegisterPage() {
       return
     }
     toast.success('Akun berhasil dibuat.', name)
-    navigate('/dashboard')
+    navigate(plan ? `/langganan${planQuery}` : '/dashboard')
   }
 
   return (
@@ -104,7 +107,7 @@ export function RegisterPage() {
         </Button>
       </form>
       <Text className="auth-switch">
-        Sudah punya akun? <TextLink to="/login">Masuk</TextLink>
+        Sudah punya akun? <TextLink to={`/login${planQuery}`}>Masuk</TextLink>
       </Text>
     </AuthLayout>
   )

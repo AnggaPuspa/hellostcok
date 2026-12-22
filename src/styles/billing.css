@@ -34,3 +34,13 @@
 .billing-note {
   color: var(--text-muted);
 }
+
+.billing-plan.is-selected {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.billing-selected {
+  font-size: 0.8rem;
+  font-weight: 700;
+}

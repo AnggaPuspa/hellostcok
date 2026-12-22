@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { createCheckout, getSubscription, listPlans } from '../api/billing.api.ts'
 import {
   formatPeriodEnd,
@@ -19,6 +20,8 @@ import { failureText } from '@/shared/ui/toast/failure.ts'
 
 export function BillingPage() {
   const toast = useToast()
+  const [searchParams] = useSearchParams()
+  const preselected = searchParams.get('plan')
   const [plans, setPlans] = useState<Plan[]>([])
   const [subscription, setSubscription] = useState<Subscription | null>(null)
   const [busyPlan, setBusyPlan] = useState<string | null>(null)
@@ -84,8 +87,12 @@ export function BillingPage() {
       <Card title="Pilih paket" className="product-card">
         <div className="billing-plans">
           {plans.map((plan) => (
-            <div key={plan.id} className="billing-plan">
+            <div
+              key={plan.id}
+              className={plan.id === preselected ? 'billing-plan is-selected' : 'billing-plan'}
+            >
               <Heading level={3}>{plan.name}</Heading>
+              {plan.id === preselected ? <Text className="billing-selected">Pilihan Anda</Text> : null}
               <Text className="billing-price">{formatRupiah(plan.price)}</Text>
               <Text className="billing-period">per {periodLabel(plan.months)}</Text>
               <Button block disabled={busyPlan !== null} onClick={() => void subscribe(plan)}>

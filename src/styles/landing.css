@@ -422,9 +422,10 @@
 
 .wp-price-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 420px));
+  justify-content: center;
   gap: 32px;
-  align-items: center;
+  align-items: stretch;
 }
 
 .wp-price {
@@ -437,11 +438,14 @@
   background: #fff;
 }
 
+.wp-price {
+  position: relative;
+}
+
 .wp-price.is-featured {
   background: var(--wp-navy);
   border-color: var(--wp-navy);
   color: #fff;
-  padding: 80px 44px;
   box-shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
 }
 
@@ -518,6 +522,76 @@
 
 .wp-price .wp-btn {
   align-self: flex-start;
+}
+
+.wp-price-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--wp-yellow);
+  color: var(--wp-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.wp-price-sub {
+  margin: -12px 0 0;
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+.wp-price-save {
+  margin-left: 8px;
+  color: var(--wp-yellow);
+}
+
+.wp-pricing-note {
+  margin: 32px auto 0;
+  max-width: 62ch;
+  text-align: center;
+  font-size: 15px;
+  opacity: 0.75;
+}
+
+.wp-price.is-skeleton {
+  min-height: 460px;
+}
+
+.wp-skel {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef0f4 25%, #f8f9fb 50%, #eef0f4 75%);
+  background-size: 200% 100%;
+  animation: wp-skel 1.2s ease-in-out infinite;
+}
+
+.wp-skel-title {
+  width: 40%;
+  height: 28px;
+}
+
+.wp-skel-amount {
+  width: 65%;
+  height: 40px;
+}
+
+.wp-skel-line {
+  width: 90%;
+  height: 18px;
+}
+
+@keyframes wp-skel {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-skel {
+    animation: none;
+  }
 }
 
 .wp-cta {

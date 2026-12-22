@@ -29,3 +29,11 @@ export type Payment = {
   created_at: number
   updated_at: number
 }
+
+export type PublicPlan = Plan & {
+  description: string
+  features: string[]
+  recommended: boolean
+  price_per_month: number
+  savings: number
+}

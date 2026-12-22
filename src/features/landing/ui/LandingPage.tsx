@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { usePublicPlans } from '@/features/billing/model/usePublicPlans.ts'
+import { getSession } from '@/features/auth/model/session.ts'
+import { formatRupiah } from '@/shared/lib/format.ts'
 import logo from '@/assets/auth/stock-symbol.svg'
 import heroImage from '@/assets/landing/Stockroom tablet with inventory dashboard.png'
 import flowImage from '@/assets/landing/Warehouse receiving with cartons and clipboard.png'
@@ -35,13 +38,6 @@ import prabowoPortrait from '@/assets/landing/profiles/prabowo-subianto.webp'
 import gibranPortrait from '@/assets/landing/profiles/gibran-rakabuming-raka.webp'
 import bahlilPortrait from '@/assets/landing/profiles/bahlil-lahadalia.webp'
 import { LanguageSwitcher } from '@/shared/ui/i18n/LanguageSwitcher.tsx'
-
-const planIds = ['free', 'shop', 'business'] as const
-const planMeta = {
-  free: { price: 'Rp0', featured: false },
-  shop: { price: 'Rp149.000', featured: true },
-  business: { price: 'Rp499.000', featured: false },
-} as const
 
 const testimonialMeta = [
   {
@@ -80,6 +76,18 @@ function ArrowIcon() {
 
 export function LandingPage() {
   const { t } = useTranslation()
+  const { plans, loading } = usePublicPlans()
+  const loggedIn = getSession() !== null
+  const startTo = loggedIn ? '/langganan' : '/register'
+  const features = t('landing.pricing.features', { returnObjects: true }) as string[]
+
+  function periodText(months: number) {
+    if (months === 1) return t('landing.pricing.oneMonth')
+    if (months === 12) return t('landing.pricing.oneYear')
+    return months % 12 === 0
+      ? t('landing.pricing.perYear', { count: months / 12 })
+      : t('landing.pricing.perMonth', { count: months })
+  }
 
   const navItems = [
     { label: t('landing.nav.modules'), href: '#modul' },
@@ -111,13 +119,27 @@ export function LandingPage() {
               )}
             </nav>
             <div className="wp-header-actions">
-              <Link className="wp-btn wp-btn-login" to="/login">
-                {t('common.login')}
-              </Link>
-              <Link className="wp-btn wp-btn-primary" to="/register">
-                {t('common.register')}
-                <ArrowIcon />
-              </Link>
+              {loggedIn ? (
+                <>
+                  <Link className="wp-btn wp-btn-login" to="/langganan">
+                    {t('landing.nav.billing')}
+                  </Link>
+                  <Link className="wp-btn wp-btn-primary" to="/dashboard">
+                    {t('landing.nav.dashboard')}
+                    <ArrowIcon />
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link className="wp-btn wp-btn-login" to="/login">
+                    {t('common.login')}
+                  </Link>
+                  <Link className="wp-btn wp-btn-primary" to="/register">
+                    {t('common.register')}
+                    <ArrowIcon />
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -128,7 +150,7 @@ export function LandingPage() {
           <div className="wp-hero-copy">
             <h1>{t('landing.hero.title')}</h1>
             <p>{t('landing.hero.body')}</p>
-            <Link className="wp-btn wp-btn-primary wp-btn-lg" to="/register">
+            <Link className="wp-btn wp-btn-primary wp-btn-lg" to={startTo}>
               {t('landing.hero.cta')}
               <ArrowIcon />
             </Link>
@@ -148,7 +170,7 @@ export function LandingPage() {
               <img className="wp-underline-img" src={underlinePm} alt="" />
             </h2>
             <p>{t('landing.stock.body')}</p>
-            <Link className="wp-btn wp-btn-primary" to="/register">
+            <Link className="wp-btn wp-btn-primary" to={startTo}>
               {t('landing.stock.cta')}
               <ArrowIcon />
             </Link>
@@ -170,7 +192,7 @@ export function LandingPage() {
               <img className="wp-underline-img" src={underlineWt} alt="" />
             </h2>
             <p>{t('landing.team.body')}</p>
-            <Link className="wp-btn wp-btn-primary" to="/register">
+            <Link className="wp-btn wp-btn-primary" to={startTo}>
               {t('landing.team.cta')}
               <ArrowIcon />
             </Link>
@@ -208,7 +230,7 @@ export function LandingPage() {
               <img className="wp-underline-img" src={underlineCustom} alt="" />
             </h2>
             <p>{t('landing.opname.body')}</p>
-            <Link className="wp-btn wp-btn-primary" to="/register">
+            <Link className="wp-btn wp-btn-primary" to={startTo}>
               {t('landing.opname.cta')}
               <ArrowIcon />
             </Link>
@@ -225,40 +247,60 @@ export function LandingPage() {
             </h2>
             <p>{t('landing.pricing.body')}</p>
           </div>
-          <div className="wp-price-list">
-            {planIds.map((planId) => {
-              const meta = planMeta[planId]
-              const features = t(`landing.pricing.plans.${planId}.features`, {
-                returnObjects: true,
-              }) as string[]
-              return (
-                <article key={planId} className={meta.featured ? 'wp-price is-featured' : 'wp-price'}>
-                  <h3>{t(`landing.pricing.plans.${planId}.name`)}</h3>
-                  <p className="wp-price-amount">
-                    {meta.price}
-                    {meta.price !== 'Rp0' ? (
-                      <span className="wp-price-period">{t('landing.pricing.period')}</span>
-                    ) : null}
-                  </p>
-                  <p className="wp-price-blurb">{t(`landing.pricing.plans.${planId}.blurb`)}</p>
-                  <ul>
-                    {features.map((feature) => (
-                      <li key={feature}>
-                        <img src={meta.featured ? checkLight : checkDark} alt="" width={20} height={20} />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    className={meta.featured ? 'wp-btn wp-btn-primary wp-btn-price' : 'wp-btn wp-btn-price-outline'}
-                    to="/register"
-                  >
-                    {t(`landing.pricing.plans.${planId}.cta`)}
-                  </Link>
-                </article>
-              )
-            })}
+          <div className="wp-price-list" aria-busy={loading}>
+            {loading
+              ? [0, 1].map((key) => (
+                  <article key={key} className="wp-price is-skeleton" aria-hidden="true">
+                    <span className="wp-skel wp-skel-title" />
+                    <span className="wp-skel wp-skel-amount" />
+                    <span className="wp-skel wp-skel-line" />
+                    <span className="wp-skel wp-skel-line" />
+                    <span className="wp-skel wp-skel-line" />
+                  </article>
+                ))
+              : plans.map((plan) => {
+                  const featured = plan.recommended
+                  const blurbKey = `landing.pricing.blurb.${plan.id}`
+                  const blurb = t(blurbKey, { defaultValue: plan.description })
+                  const planFeatures = plan.features.length > 0 && !['basic', 'pro'].includes(plan.id) ? plan.features : features
+                  return (
+                    <article key={plan.id} className={featured ? 'wp-price is-featured' : 'wp-price'}>
+                      {featured ? <span className="wp-price-badge">{t('landing.pricing.recommended')}</span> : null}
+                      <h3>{plan.name}</h3>
+                      <p className="wp-price-amount">
+                        {formatRupiah(plan.price)}
+                        <span className="wp-price-period">{periodText(plan.months)}</span>
+                      </p>
+                      {plan.months > 1 ? (
+                        <p className="wp-price-sub">
+                          {t('landing.pricing.equivalent', { price: formatRupiah(plan.price_per_month) })}
+                          {plan.savings > 0 ? (
+                            <strong className="wp-price-save">
+                              {t('landing.pricing.save', { amount: formatRupiah(plan.savings) })}
+                            </strong>
+                          ) : null}
+                        </p>
+                      ) : null}
+                      <p className="wp-price-blurb">{blurb}</p>
+                      <ul>
+                        {planFeatures.map((feature) => (
+                          <li key={feature}>
+                            <img src={featured ? checkLight : checkDark} alt="" width={20} height={20} />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <Link
+                        className={featured ? 'wp-btn wp-btn-primary wp-btn-price' : 'wp-btn wp-btn-price-outline'}
+                        to={loggedIn ? `/langganan?plan=${encodeURIComponent(plan.id)}` : `/register?plan=${encodeURIComponent(plan.id)}`}
+                      >
+                        {t('landing.pricing.choose', { name: plan.name })}
+                      </Link>
+                    </article>
+                  )
+                })}
           </div>
+          <p className="wp-pricing-note">{t('landing.pricing.note')}</p>
         </div>
       </section>
 
@@ -272,7 +314,7 @@ export function LandingPage() {
             </h2>
             <p>{t('landing.cta.body')}</p>
           </div>
-          <Link className="wp-btn wp-btn-primary wp-btn-lg" to="/register">
+          <Link className="wp-btn wp-btn-primary wp-btn-lg" to={startTo}>
             {t('landing.cta.button')}
             <ArrowIcon />
           </Link>
@@ -332,7 +374,7 @@ export function LandingPage() {
               <h2>{t('landing.apps.title')}</h2>
               <p>{t('landing.apps.body')}</p>
             </div>
-            <Link className="wp-btn wp-btn-primary" to="/register">
+            <Link className="wp-btn wp-btn-primary" to={startTo}>
               {t('landing.apps.cta')}
               <ArrowIcon />
             </Link>
@@ -413,7 +455,7 @@ export function LandingPage() {
             <div className="wp-footer-try">
               <h4 className="wp-footer-try-title">{t('landing.footer.tryTitle')}</h4>
               <p>{t('landing.footer.tryBody')}</p>
-              <Link className="wp-btn wp-btn-primary wp-btn-footer" to="/register">
+              <Link className="wp-btn wp-btn-primary wp-btn-footer" to={startTo}>
                 {t('landing.footer.tryCta')}
                 <ArrowIcon />
               </Link>
