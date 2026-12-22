@@ -27,6 +27,7 @@ export type DemoAccount = {
   name: string
 }
 
+export const logoutEvent = 'hello-stock-logout'
 const sessionKey = 'hello-stock-session'
 const rememberKey = 'hello-stock-remember'
 
@@ -57,6 +58,7 @@ export function logout() {
   }
   clearAccessToken()
   localStorage.removeItem(sessionKey)
+  window.dispatchEvent(new Event(logoutEvent))
 }
 
 export function rememberedEmail() {
@@ -84,13 +86,31 @@ export async function loginAs(_role: Role) {
   return null
 }
 
-export async function register(input: {
+export type RegisterResult = { ok: true } | { ok: false; message: string; field: 'email' | null }
+
+let registering: Promise<RegisterResult> | null = null
+
+/** One request at a time: a second call while one is in flight shares its result. */
+export function register(input: {
   name: string
   email: string
   password: string
   storeName?: string
   timezone?: string
 }) {
+  registering ??= submitRegister(input).finally(() => {
+    registering = null
+  })
+  return registering
+}
+
+async function submitRegister(input: {
+  name: string
+  email: string
+  password: string
+  storeName?: string
+  timezone?: string
+}): Promise<RegisterResult> {
   try {
     const result = await api<AuthTokenPayload>('/auth/register', {
       method: 'POST',
@@ -104,9 +124,15 @@ export async function register(input: {
     })
     setAccessToken(result.token)
     saveSession(sessionFromAuth(result))
-    return null
+    return { ok: true }
   } catch (error) {
-    return error instanceof ApiError ? error.message : 'Daftar gagal.'
+    if (error instanceof ApiError && error.code === 'EMAIL_TAKEN') {
+      return { ok: false, message: 'Email ini sudah terdaftar. Masuk atau gunakan email lain.', field: 'email' }
+    }
+    if (error instanceof ApiError && error.status < 500) {
+      return { ok: false, message: error.message, field: null }
+    }
+    return { ok: false, message: 'Server sedang bermasalah. Coba lagi sebentar lagi.', field: null }
   }
 }
 

@@ -1,115 +1,207 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { createCheckout, getSubscription, listPlans } from '../api/billing.api.ts'
+import { createCheckout, listPlans } from '../api/billing.api.ts'
+import { formatPeriodEnd, isMidtransUrl, periodLabel, rememberPendingPayment } from '../model/billing.form.ts'
+import type { Plan, PublicPlan } from '../model/billing.types.ts'
 import {
-  formatPeriodEnd,
-  isMidtransUrl,
-  periodLabel,
-  rememberPendingPayment,
-  subscriptionLabel,
-} from '../model/billing.form.ts'
-import type { Plan, Subscription } from '../model/billing.types.ts'
+  daysLeft,
+  planName,
+  refreshSubscription,
+  subscriptionLevel,
+  useSubscription,
+} from '../model/subscription.store.ts'
+import { usePublicPlans } from '../model/usePublicPlans.ts'
 import { formatRupiah } from '@/shared/lib/format.ts'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { Heading } from '@/shared/ui/atoms/Heading.tsx'
 import { Text } from '@/shared/ui/atoms/Text.tsx'
-import { Card } from '@/shared/ui/molecules/Card.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
+
+type PlanView = Plan & Partial<Pick<PublicPlan, 'description' | 'features' | 'recommended' | 'price_per_month' | 'savings'>>
+
+function StatusCard() {
+  const { phase, subscription } = useSubscription()
+  const level = subscriptionLevel(subscription)
+
+  if (phase === 'unavailable' && !subscription) {
+    return (
+      <div className="bill-status bill-status-none" role="status">
+        <Heading level={3}>Status langganan tidak tersedia</Heading>
+        <Text>Hanya admin toko yang bisa melihat dan mengelola langganan.</Text>
+      </div>
+    )
+  }
+  if (!subscription) {
+    return (
+      <div className="bill-status bill-skeleton" aria-busy="true" aria-label="Memuat status langganan">
+        <span className="bill-skel-line" />
+        <span className="bill-skel-line bill-skel-short" />
+      </div>
+    )
+  }
+
+  const plan = planName(subscription.plan)
+  const end = formatPeriodEnd(subscription.current_period_end)
+  const left = daysLeft(subscription)
+  const view = {
+    none: { title: 'Belum berlangganan', body: 'Pilih salah satu paket di bawah. Langganan aktif otomatis setelah pembayaran berhasil.' },
+    active: { title: `Aktif · Paket ${plan}`, body: `Berlaku sampai ${end} (${left} hari lagi).` },
+    expiring: { title: `Hampir berakhir · Paket ${plan}`, body: `Berlaku sampai ${end}. Tinggal ${left} hari, perpanjang agar tidak terputus.` },
+    expired: { title: `Berakhir · Paket ${plan}`, body: `Masa aktif habis pada ${end}. Berlangganan lagi untuk melanjutkan.` },
+  }[level]
+
+  return (
+    <div className={`bill-status bill-status-${level}`} role="status" aria-live="polite">
+      <span className="bill-status-dot" aria-hidden="true" />
+      <div>
+        <Heading level={3}>{view.title}</Heading>
+        <Text>{view.body}</Text>
+      </div>
+    </div>
+  )
+}
 
 export function BillingPage() {
   const toast = useToast()
   const [searchParams] = useSearchParams()
   const preselected = searchParams.get('plan')
-  const [plans, setPlans] = useState<Plan[]>([])
-  const [subscription, setSubscription] = useState<Subscription | null>(null)
+  const { subscription } = useSubscription()
+  const { plans: publicPlans } = usePublicPlans()
+  const [plans, setPlans] = useState<Plan[] | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [busyPlan, setBusyPlan] = useState<string | null>(null)
+  const locked = useRef(false)
+  const level = subscriptionLevel(subscription)
+  const renewing = level === 'active' || level === 'expiring' || level === 'expired'
 
-  useEffect(() => {
-    let active = true
-    Promise.all([listPlans(), getSubscription()])
-      .then(([planList, current]) => {
-        if (!active) return
-        setPlans(planList)
-        setSubscription(current)
+  const load = useCallback(() => {
+    void refreshSubscription()
+    return listPlans()
+      .then((list) => {
+        setLoadFailed(false)
+        setPlans(list)
       })
       .catch((error: unknown) => {
-        if (active) toast.error('Data langganan gagal dimuat.', failureText(error, 'Coba lagi.'))
+        setLoadFailed(true)
+        toast.error('Paket gagal dimuat.', failureText(error, 'Periksa koneksi lalu coba lagi.'))
       })
-    return () => {
-      active = false
-    }
   }, [toast])
 
+  useEffect(() => {
+    void load()
+  }, [load])
+
   async function subscribe(plan: Plan) {
+    if (locked.current) return
+    locked.current = true
     setBusyPlan(plan.id)
     try {
       const payment = await createCheckout(plan.id)
       if (!isMidtransUrl(payment.redirect_url)) {
-        toast.error('Pembayaran gagal dibuka.', 'Alamat pembayaran tidak dikenali.')
+        toast.error('Halaman pembayaran tidak bisa dibuka.', 'Coba lagi, atau hubungi dukungan jika terus terjadi.')
+        locked.current = false
         setBusyPlan(null)
         return
       }
       rememberPendingPayment(payment.id)
       window.location.assign(payment.redirect_url)
     } catch (error: unknown) {
-      toast.error('Pesanan gagal dibuat.', failureText(error, 'Coba lagi.'))
+      toast.error('Pesanan belum bisa dibuat.', failureText(error, 'Coba lagi sebentar lagi.'))
+      locked.current = false
       setBusyPlan(null)
     }
   }
 
-  const current = plans.find((plan) => plan.id === subscription?.plan)
+  const views: PlanView[] = (plans ?? []).map((plan) => ({
+    ...plan,
+    ...publicPlans.find((item) => item.id === plan.id),
+    price: plan.price,
+    months: plan.months,
+  }))
 
   return (
-    <section className="dash-page">
+    <section className="dash-page bill-page">
       <PageHeader section="Langganan" detail="Pilih paket, bayar lewat Midtrans, langganan aktif otomatis." />
 
-      <Card title="Status langganan" className="product-card">
-        {subscription ? (
-          <div className="billing-status">
-            <Text className="billing-status-label">{subscriptionLabel[subscription.status]}</Text>
-            {subscription.status !== 'none' ? (
-              <Text>
-                {current ? `Paket ${current.name} · ` : ''}
-                {subscription.status === 'active' ? 'Berlaku sampai ' : 'Berakhir pada '}
-                {formatPeriodEnd(subscription.current_period_end)}
-              </Text>
-            ) : (
-              <Text>Pilih salah satu paket di bawah untuk mulai berlangganan.</Text>
-            )}
-          </div>
-        ) : (
-          <Text>Memuat…</Text>
-        )}
-      </Card>
+      <StatusCard />
 
-      <Card title="Pilih paket" className="product-card">
-        <div className="billing-plans">
-          {plans.map((plan) => (
-            <div
-              key={plan.id}
-              className={plan.id === preselected ? 'billing-plan is-selected' : 'billing-plan'}
-            >
-              <Heading level={3}>{plan.name}</Heading>
-              {plan.id === preselected ? <Text className="billing-selected">Pilihan Anda</Text> : null}
-              <Text className="billing-price">{formatRupiah(plan.price)}</Text>
-              <Text className="billing-period">per {periodLabel(plan.months)}</Text>
-              <Button block disabled={busyPlan !== null} onClick={() => void subscribe(plan)}>
-                {busyPlan === plan.id
-                  ? 'Membuka pembayaran…'
-                  : subscription?.status === 'active'
-                    ? 'Perpanjang'
-                    : 'Berlangganan'}
+      <div className="bill-plans" aria-busy={plans === null && !loadFailed}>
+        {plans === null && !loadFailed
+          ? [0, 1].map((key) => (
+              <div className="bill-plan bill-skeleton" key={key} aria-hidden="true">
+                <span className="bill-skel-line bill-skel-short" />
+                <span className="bill-skel-line bill-skel-big" />
+                <span className="bill-skel-line" />
+                <span className="bill-skel-line" />
+              </div>
+            ))
+          : null}
+
+        {loadFailed ? (
+          <div className="bill-error" role="alert">
+            <Text>Daftar paket belum bisa dimuat.</Text>
+            <Button variant="secondary" onClick={() => void load()}>
+              Coba lagi
+            </Button>
+          </div>
+        ) : null}
+
+        {views.map((plan) => {
+          const chosen = plan.id === preselected
+          const current = subscription?.plan === plan.id && renewing
+          const busy = busyPlan === plan.id
+          const perMonth = plan.price_per_month ?? Math.round(plan.price / plan.months)
+          const classes = ['bill-plan', plan.recommended ? 'is-featured' : '', chosen ? 'is-selected' : ''].join(' ').trim()
+          return (
+            <article key={plan.id} className={classes} aria-labelledby={`plan-${plan.id}`}>
+              <div className="bill-plan-tags">
+                {plan.recommended ? <span className="bill-tag bill-tag-featured">Rekomendasi</span> : null}
+                {current ? <span className="bill-tag">Paket Anda</span> : null}
+                {chosen && !current ? <span className="bill-tag bill-tag-pick">Pilihan Anda</span> : null}
+              </div>
+              <Heading level={3} id={`plan-${plan.id}`}>
+                {plan.name}
+              </Heading>
+              {plan.description ? <Text className="bill-plan-desc">{plan.description}</Text> : null}
+              <Text className="bill-price">
+                {formatRupiah(plan.price)}
+                <span> / {periodLabel(plan.months)}</span>
+              </Text>
+              {plan.months > 1 ? (
+                <Text className="bill-permonth">Setara {formatRupiah(perMonth)} per bulan, dibayar sekaligus.</Text>
+              ) : (
+                <Text className="bill-permonth">Dibayar tiap bulan, berhenti kapan saja.</Text>
+              )}
+              {plan.savings && plan.savings > 0 ? (
+                <Text className="bill-save">Hemat {formatRupiah(plan.savings)} dibanding bayar bulanan</Text>
+              ) : null}
+              {plan.features?.length ? (
+                <ul className="bill-features">
+                  {plan.features.map((feature) => (
+                    <li key={feature}>{feature}</li>
+                  ))}
+                </ul>
+              ) : null}
+              <Button
+                block
+                variant={plan.recommended || chosen ? 'primary' : 'secondary'}
+                disabled={busyPlan !== null}
+                aria-busy={busy}
+                onClick={() => void subscribe(plan)}
+              >
+                {busy ? 'Membuka pembayaran…' : renewing ? `Perpanjang ${plan.name}` : `Berlangganan ${plan.name}`}
               </Button>
-            </div>
-          ))}
-        </div>
-        <Text className="billing-note">
-          Pembayaran diproses Midtrans (transfer bank, e-wallet, kartu). Perpanjangan ditambahkan setelah masa aktif
-          saat ini.
-        </Text>
-      </Card>
+            </article>
+          )
+        })}
+      </div>
+
+      <Text className="bill-note">
+        Pembayaran diproses Midtrans (transfer bank, e-wallet, kartu). Perpanjangan ditambahkan setelah masa aktif
+        saat ini, jadi sisa hari tidak hilang.
+      </Text>
     </section>
   )
 }

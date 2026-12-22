@@ -3,16 +3,18 @@ import { getAccessToken } from '@/shared/api/token.ts'
 
 export class ApiError extends Error {
   status: number
+  code: string | null
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code: string | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
 }
 
 type ErrorEnvelope = {
-  error?: { message?: string }
+  error?: { code?: string; message?: string }
   message?: string
 }
 
@@ -22,6 +24,11 @@ function errorMessage(payload: unknown, fallback: string) {
   if (body.error?.message) return body.error.message
   if (body.message) return body.message
   return fallback
+}
+
+function errorCode(payload: unknown) {
+  if (!payload || typeof payload !== 'object') return null
+  return (payload as ErrorEnvelope).error?.code ?? null
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -44,7 +51,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const payload = (await response.json().catch(() => null)) as T | ErrorEnvelope | null
 
   if (!response.ok) {
-    throw new ApiError(errorMessage(payload, 'Request gagal'), response.status)
+    throw new ApiError(errorMessage(payload, 'Request gagal'), response.status, errorCode(payload))
   }
 
   return payload as T
@@ -60,7 +67,7 @@ export async function apiBlob(path: string, init?: RequestInit) {
   const response = await fetch(resolveApiUrl(path), { ...init, headers })
   if (!response.ok) {
     const payload = await response.json().catch(() => null)
-    throw new ApiError(errorMessage(payload, 'Request gagal'), response.status)
+    throw new ApiError(errorMessage(payload, 'Request gagal'), response.status, errorCode(payload))
   }
   return response.blob()
 }

@@ -13,6 +13,7 @@ import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { Panel } from '@/shared/ui/molecules/Panel.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
+import { SubscriptionBanner } from '@/features/billing/ui/SubscriptionBanner.tsx'
 import { getDashboard } from '../api/dashboard.api.ts'
 import type { DashboardView } from '../model/dashboard.types.ts'
 
@@ -61,6 +62,8 @@ export function DashboardPage() {
           ) : undefined
         }
       />
+
+      <SubscriptionBanner />
 
       <Panel title={dashboard.summary.title} meta={dashboard.summary.meta} aside={<Chip>{dashboard.summary.chip}</Chip>}>
         <div className="dash-metrics">
