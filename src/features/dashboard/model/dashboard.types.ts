@@ -6,9 +6,10 @@ export type DashboardMetric = {
   detail: string
 }
 
-export type DashboardMonth = {
+export type DashboardBar = {
   label: string
   value: number
+  second?: number
   peak?: boolean
 }
 
@@ -18,6 +19,44 @@ export type DashboardHistoryItem = {
   tone: 'up' | 'down'
   time: string
   amount: string
+  href?: string
+}
+
+export type DashboardRankRow = {
+  name: string
+  sku: string
+  qty: number
+}
+
+export type DashboardCards = {
+  stock_total: number
+  inbound_qty: number
+  outbound_qty: number
+  adjust_qty: number
+}
+
+export type DashboardWindow = { start_ms: number; end_ms: number }
+
+export type DashboardSeriesPoint = { start_ms: number; inbound_qty: number; outbound_qty: number }
+
+export type DashboardSource = {
+  window: DashboardWindow
+  periodLabel: string
+  compareLabel: string
+  cards: DashboardCards
+  previous: DashboardCards | null
+  series: DashboardSeriesPoint[]
+  top: DashboardRankRow[]
+  low: DashboardRankRow[]
+  recent: import('@/shared/api/mappers.ts').ApiTransaction[]
+  unitsOnHold: number
+}
+
+export type DashboardPanelRows = {
+  title: string
+  meta: string
+  rows: DashboardRankRow[]
+  empty: string
 }
 
 export type DashboardView = {
@@ -36,8 +75,12 @@ export type DashboardView = {
     averageLabel: string
     score: string
     scoreLabel: string
-    months: DashboardMonth[]
+    bars: DashboardBar[]
+    legend: string[]
   }
+  isEmpty: boolean
+  lowStock: DashboardPanelRows
+  topProducts: DashboardPanelRows
   history: {
     title: string
     meta: string
