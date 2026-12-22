@@ -55,13 +55,15 @@
       "imageAlt": "Stocktake review on dashboard"
     },
     "pricing": {
-      "title": "Two plans, clear pricing",
-      "body": "Both plans include the same features. Pay monthly or once a year. Prices in rupiah, payment via Midtrans.",
+      "title": "Clear pricing, no surprises",
+      "body": "Pay monthly, or prepay for a longer period. Prices in rupiah, payment via Midtrans.",
       "perMonth": "/{{count}} month",
       "perYear": "/{{count}} year",
       "equivalent": "About {{price}} per month",
       "save": "Save {{amount}}",
       "recommended": "Yearly prepay",
+      "recommendedGeneric": "Recommended",
+      "unavailable": "Plan prices could not be loaded right now. Reload the page shortly, or see prices on the Billing page after signing in.",
       "choose": "Choose {{name}}",
       "note": "Your subscription activates automatically after payment. Renewals are added after the current period ends.",
       "blurb": {

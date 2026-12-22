@@ -13,10 +13,15 @@ function valid(plans: PublicPlan[]) {
   )
 }
 
-/** Loads the public catalog; falls back to the built-in Basic/Pro list on any failure. */
+/**
+ * Loads the public catalog. On failure `failed` is true and `plans` holds the
+ * built-in list, which is only safe for decoration (names, copy) because prices
+ * can drift from the backend. The landing page must not show those prices.
+ */
 export function usePublicPlans() {
   const [plans, setPlans] = useState<PublicPlan[]>(cached ?? fallbackPlans)
   const [loading, setLoading] = useState(cached === null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     if (cached) return
@@ -25,8 +30,11 @@ export function usePublicPlans() {
       .then((list) => {
         if (valid(list)) cached = list
         if (active && cached) setPlans(cached)
+        else if (active) setFailed(true)
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (active) setFailed(true)
+      })
       .finally(() => {
         if (active) setLoading(false)
       })
@@ -35,5 +43,5 @@ export function usePublicPlans() {
     }
   }, [])
 
-  return { plans, loading }
+  return { plans, loading, failed }
 }

@@ -8,7 +8,12 @@ const features = [
   'Pengguna multi-peran',
 ]
 
-/** Used when the public plans endpoint is unavailable. Mirrors backend config/billing.php. */
+/**
+ * Decorative copy for BillingPage when the public endpoint fails. Prices here
+ * may be stale and are never displayed: BillingPage takes price and months from
+ * the authenticated /billing/plans response, and the landing page shows an
+ * unavailable state instead.
+ */
 export const fallbackPlans: PublicPlan[] = [
   {
     id: 'basic',

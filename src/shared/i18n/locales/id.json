@@ -55,13 +55,15 @@
       "imageAlt": "Review opname dan koreksi stok"
     },
     "pricing": {
-      "title": "Dua paket, harga jelas",
-      "body": "Semua fitur sama di kedua paket. Pilih bayar bulanan atau sekali setahun. Harga dalam rupiah, pembayaran lewat Midtrans.",
+      "title": "Harga jelas, tanpa kejutan",
+      "body": "Pilih bayar bulanan atau bayar sekaligus untuk periode lebih panjang. Harga dalam rupiah, pembayaran lewat Midtrans.",
       "perMonth": "/{{count}} bulan",
       "perYear": "/{{count}} tahun",
       "equivalent": "Setara {{price}} per bulan",
       "save": "Hemat {{amount}}",
       "recommended": "Bayar tahunan",
+      "recommendedGeneric": "Rekomendasi",
+      "unavailable": "Harga paket sedang tidak bisa dimuat. Muat ulang halaman sebentar lagi, atau lihat harga di halaman Langganan setelah masuk.",
       "choose": "Pilih {{name}}",
       "note": "Langganan aktif otomatis setelah pembayaran berhasil. Perpanjangan ditambahkan setelah masa aktif saat ini.",
       "blurb": {

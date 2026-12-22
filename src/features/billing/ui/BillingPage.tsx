@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Navigate, useSearchParams } from 'react-router'
 import { createCheckout, listPlans } from '../api/billing.api.ts'
 import { formatPeriodEnd, isMidtransUrl, periodLabel, rememberPendingPayment } from '../model/billing.form.ts'
 import type { Plan, PublicPlan } from '../model/billing.types.ts'
@@ -10,6 +10,7 @@ import {
   subscriptionLevel,
   useSubscription,
 } from '../model/subscription.store.ts'
+import { getSession } from '@/features/auth/model/session.ts'
 import { usePublicPlans } from '../model/usePublicPlans.ts'
 import { formatRupiah } from '@/shared/lib/format.ts'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
@@ -64,6 +65,12 @@ function StatusCard() {
 }
 
 export function BillingPage() {
+  // Billing endpoints are admin-only; other roles have nothing to do here.
+  if (getSession()?.role !== 'admin') return <Navigate to="/dashboard" replace />
+  return <BillingContent />
+}
+
+function BillingContent() {
   const toast = useToast()
   const [searchParams] = useSearchParams()
   const preselected = searchParams.get('plan')

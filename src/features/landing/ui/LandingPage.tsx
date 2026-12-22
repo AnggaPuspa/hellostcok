@@ -75,8 +75,10 @@ function ArrowIcon() {
 }
 
 export function LandingPage() {
-  const { t } = useTranslation()
-  const { plans, loading } = usePublicPlans()
+  const { t, i18n } = useTranslation()
+  const { plans, loading, failed } = usePublicPlans()
+  // Backend catalog copy is Indonesian only, so other languages keep the i18n copy.
+  const useApiCopy = i18n.language.startsWith('id')
   const loggedIn = getSession() !== null
   const startTo = loggedIn ? '/langganan' : '/register'
   const features = t('landing.pricing.features', { returnObjects: true }) as string[]
@@ -248,7 +250,11 @@ export function LandingPage() {
             <p>{t('landing.pricing.body')}</p>
           </div>
           <div className="wp-price-list" aria-busy={loading}>
-            {loading
+            {failed ? (
+              <p className="wp-pricing-note" role="alert">
+                {t('landing.pricing.unavailable')}
+              </p>
+            ) : loading
               ? [0, 1].map((key) => (
                   <article key={key} className="wp-price is-skeleton" aria-hidden="true">
                     <span className="wp-skel wp-skel-title" />
@@ -261,11 +267,13 @@ export function LandingPage() {
               : plans.map((plan) => {
                   const featured = plan.recommended
                   const blurbKey = `landing.pricing.blurb.${plan.id}`
-                  const blurb = t(blurbKey, { defaultValue: plan.description })
-                  const planFeatures = plan.features.length > 0 && !['basic', 'pro'].includes(plan.id) ? plan.features : features
+                  const i18nBlurb = t(blurbKey, { defaultValue: plan.description })
+                  const blurb = useApiCopy && plan.description ? plan.description : i18nBlurb
+                  const planFeatures = useApiCopy && plan.features.length > 0 ? plan.features : features
+                  const badge = plan.months % 12 === 0 ? t('landing.pricing.recommended') : t('landing.pricing.recommendedGeneric')
                   return (
                     <article key={plan.id} className={featured ? 'wp-price is-featured' : 'wp-price'}>
-                      {featured ? <span className="wp-price-badge">{t('landing.pricing.recommended')}</span> : null}
+                      {featured ? <span className="wp-price-badge">{badge}</span> : null}
                       <h3>{plan.name}</h3>
                       <p className="wp-price-amount">
                         {formatRupiah(plan.price)}

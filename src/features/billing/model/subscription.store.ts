@@ -62,7 +62,9 @@ export function refreshSubscription(): Promise<void> {
 function ensureSubscription() {
   const session = getSession()
   if (!session) return
-  if (state.phase === 'idle' || (owner !== null && owner !== session.email)) void refreshSubscription()
+  // Retry after a failed fetch (admins only), so a transient error heals on the next mount.
+  const retry = state.phase === 'unavailable' && session.role === 'admin' && !inflight
+  if (state.phase === 'idle' || retry || (owner !== null && owner !== session.email)) void refreshSubscription()
 }
 
 function subscribe(listener: () => void) {
