@@ -9,7 +9,7 @@ info:
     code dari ErrorCode. Tiket berikutnya menambah path ke spec ini dan memakai
     helper contract test yang sama.
 servers:
-  - url: https://api.hellostcok.oneprojeck.ai.id/api/v1
+  - url: https://stok.todayzhomelab.my.id/api/v1
   - url: http://localhost/api/v1
 paths:             
   /auth/register:

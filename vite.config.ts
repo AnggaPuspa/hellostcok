@@ -13,7 +13,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api/v1': {
-        target: 'https://api.hellostcok.oneprojeck.ai.id',
+        target: 'https://stok.todayzhomelab.my.id',
         changeOrigin: true,
         secure: true,
       },

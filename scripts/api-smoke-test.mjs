@@ -2,7 +2,7 @@
  * Smoke test semua path di apidoc.yaml ke production API.
  * Jalankan: node scripts/api-smoke-test.mjs
  */
-const BASE = (process.env.API_BASE_URL || 'https://api.hellostcok.oneprojeck.ai.id/api/v1').replace(/\/$/, '')
+const BASE = (process.env.API_BASE_URL || 'https://stok.todayzhomelab.my.id/api/v1').replace(/\/$/, '')
 
 const results = []
 let token = ''
