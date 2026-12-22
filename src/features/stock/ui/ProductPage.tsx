@@ -21,6 +21,7 @@ import { csvFilename, downloadCsv } from '@/shared/lib/csv.ts'
 import { useListQuery, useSearchInput } from '@/shared/lib/useListQuery.ts'
 import type { PageMeta } from '@/shared/api/pagination.ts'
 import { deleteStock, exportStocks, getStocks, listStocks } from '../api/stock.api.ts'
+import { uniqueSorted } from '../model/product.form.ts'
 import type { StockItem } from '../model/stock.types.ts'
 
 type ProductDialog =
@@ -88,14 +89,8 @@ export function ProductPage() {
     }
   }, [reload])
 
-  const categories = useMemo(
-    () => [...new Set(catalog.map((item) => item.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')),
-    [catalog],
-  )
-  const locations = useMemo(
-    () => [...new Set(catalog.map((item) => item.location).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')),
-    [catalog],
-  )
+  const categories = useMemo(() => uniqueSorted(catalog.map((item) => item.category)), [catalog])
+  const locations = useMemo(() => uniqueSorted(catalog.map((item) => item.location)), [catalog])
 
   const sortLabels: Record<string, string> = {
     name: 'Nama A-Z',

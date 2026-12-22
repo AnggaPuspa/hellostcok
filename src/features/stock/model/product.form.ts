@@ -50,3 +50,27 @@ export function printCount(value: string) {
 export function printButtonLabel(count: number) {
   return `Cetak ${count} label`
 }
+
+export function uniqueSorted(values: Iterable<string | null | undefined>) {
+  const seen = new Map<string, string>()
+  for (const value of values) {
+    const text = (value ?? '').trim()
+    const key = text.toLowerCase()
+    if (text && !seen.has(key)) seen.set(key, text)
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'id'))
+}
+
+export function suggestionNames(payload: unknown): string[] {
+  const data = (payload as { data?: unknown } | null)?.data
+  if (!Array.isArray(data)) return []
+  return data
+    .map((entry: unknown) => {
+      if (typeof entry === 'string') return entry
+      const record = entry as { name?: unknown; value?: unknown } | null
+      if (typeof record?.name === 'string') return record.name
+      if (typeof record?.value === 'string') return record.value
+      return ''
+    })
+    .filter(Boolean)
+}

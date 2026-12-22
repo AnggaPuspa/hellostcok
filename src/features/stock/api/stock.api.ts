@@ -1,7 +1,8 @@
-import { api } from '@/shared/api/client.ts'
+import { api, ApiError } from '@/shared/api/client.ts'
 import { uploadFile } from '@/shared/api/files.api.ts'
 import { toStockHistory, toStockItem, type ApiProduct, type ApiTransaction } from '@/shared/api/mappers.ts'
 import { fetchAllPages, listAll, listPage, type ListRequest } from '@/shared/api/pagination.ts'
+import { suggestionNames, uniqueSorted } from '../model/product.form.ts'
 import type { StockDetailResponse, StockItem, StockInput, StockItemResponse, StockListResponse } from '../model/stock.types.ts'
 
 async function productMap() {
@@ -16,6 +17,28 @@ export async function loadProductMap() {
 export async function getStocks() {
   const products = await fetchAllPages<ApiProduct>('/products')
   return { data: products.map(toStockItem) } satisfies StockListResponse
+}
+
+let suggestionEndpointsMissing = false
+
+async function suggestionsFrom(path: string) {
+  try {
+    return suggestionNames(await api<unknown>(path))
+  } catch (error: unknown) {
+    if (error instanceof ApiError && error.status === 404) suggestionEndpointsMissing = true
+    return []
+  }
+}
+
+export async function getProductSuggestions(items?: StockItem[]) {
+  const catalog = items ?? (await getStocks()).data
+  const [categories, locations] = suggestionEndpointsMissing
+    ? [[], []]
+    : await Promise.all([suggestionsFrom('/products/categories'), suggestionsFrom('/products/locations')])
+  return {
+    categories: uniqueSorted([...categories, ...catalog.map((item) => item.category)]),
+    locations: uniqueSorted([...locations, ...catalog.map((item) => item.location)]),
+  }
 }
 
 export function listStocks(request: ListRequest<StockItem>, page: number, perPage: number) {

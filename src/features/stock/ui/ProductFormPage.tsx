@@ -5,12 +5,13 @@ import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { Pill } from '@/shared/ui/atoms/Pill.tsx'
 import { Text } from '@/shared/ui/atoms/Text.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
+import { SuggestField } from '@/shared/ui/atoms/SuggestField.tsx'
 import { Card } from '@/shared/ui/molecules/Card.tsx'
 import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
-import { createStock, getStock, getStocks, updateStock } from '../api/stock.api.ts'
+import { createStock, getProductSuggestions, getStock, getStocks, updateStock } from '../api/stock.api.ts'
 import {
   canSaveProduct,
   duplicateSkuMessage,
@@ -42,6 +43,7 @@ export function ProductFormPage() {
   const session = getSession()
   const fileRef = useRef<HTMLInputElement>(null)
   const [stocks, setStocks] = useState<StockItem[]>([])
+  const [suggestions, setSuggestions] = useState({ categories: [] as string[], locations: [] as string[] })
   const [name, setName] = useState('')
   const [sku, setSku] = useState('')
   const [category, setCategory] = useState('')
@@ -62,7 +64,13 @@ export function ProductFormPage() {
     let active = true
     getStocks()
       .then((list) => {
-        if (active) setStocks(list.data)
+        if (!active) return
+        setStocks(list.data)
+        getProductSuggestions(list.data)
+          .then((next) => {
+            if (active) setSuggestions(next)
+          })
+          .catch(() => undefined)
       })
       .catch((error: unknown) => {
         if (!active) return
@@ -183,8 +191,8 @@ export function ProductFormPage() {
           {taken ? <Text className="product-alert">{duplicateSkuMessage(sku)}</Text> : null}
           {sku.trim() && !taken ? <Pill tone="up">SKU tersedia</Pill> : null}
           <div className="product-pair">
-            <TextField label="Kategori" name="product-category" value={category} onChange={(event) => setCategory(event.target.value)} />
-            <TextField label="Lokasi" name="product-location" value={location} onChange={(event) => setLocation(event.target.value)} />
+            <SuggestField label="Kategori" name="product-category" options={suggestions.categories} value={category} onChange={(event) => setCategory(event.target.value)} />
+            <SuggestField label="Lokasi" name="product-location" options={suggestions.locations} value={location} onChange={(event) => setLocation(event.target.value)} />
           </div>
           <TextField label="Stok" name="product-stock" value={stockReadout(editing ? quantity : 0, unit)} readOnly />
           <div className="product-form-actions">
