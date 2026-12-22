@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import arrow from '@/assets/auth/arrow-right.svg'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { Checkbox } from '@/shared/ui/atoms/Checkbox.tsx'
@@ -16,6 +16,9 @@ import { PasswordField } from './PasswordField.tsx'
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const plan = searchParams.get('plan')
+  const home = plan ? `/langganan?plan=${encodeURIComponent(plan)}` : '/dashboard'
   const toast = useToast()
   const [email, setEmail] = useState(rememberedEmail)
   const [password, setPassword] = useState('')
@@ -39,7 +42,7 @@ export function LoginPage() {
     }
   }, [])
 
-  if (getSession()) return <Navigate to="/dashboard" replace />
+  if (getSession()) return <Navigate to={home} replace />
 
   async function submit(nextEmail: string, nextPassword: string) {
     const session = await login(nextEmail, nextPassword)
@@ -50,7 +53,7 @@ export function LoginPage() {
     }
     if (remember) rememberEmail(nextEmail)
     toast.success('Berhasil masuk.', session.name)
-    navigate('/dashboard')
+    navigate(home)
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -66,7 +69,7 @@ export function LoginPage() {
       toast.error('Masuk sebagai akun itu gagal.', 'Akun nonaktif atau server tidak menjawab.')
       return
     }
-    navigate('/dashboard')
+    navigate(home)
   }
 
   return (

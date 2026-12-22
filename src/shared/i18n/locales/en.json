@@ -3,7 +3,7 @@
     "brand": "Hello Stock",
     "home": "Home",
     "login": "Sign in",
-    "register": "Try free",
+    "register": "Sign up now",
     "guide": "Guide",
     "contact": "Contact",
     "status": "Status",
@@ -20,12 +20,14 @@
       "pricing": "Pricing",
       "guide": "Guide",
       "contact": "Contact",
-      "menu": "Menu"
+      "menu": "Menu",
+      "billing": "Subscription",
+      "dashboard": "Dashboard"
     },
     "hero": {
       "title": "Keep store stock accurate every day",
       "body": "Record receiving, sales, damaged goods, and stocktakes in one place. Admins, staff, and owners each get the right role — no mismatched spreadsheets.",
-      "cta": "Try free",
+      "cta": "Sign up now",
       "imageAlt": "Hello Stock dashboard in a stockroom"
     },
     "stock": {
@@ -53,55 +55,35 @@
       "imageAlt": "Stocktake review on dashboard"
     },
     "pricing": {
-      "title": "Plans that fit your store",
-      "body": "Start free for small shops, then move to Store or Business as your team and locations grow. Billed monthly, cancel anytime.",
-      "period": "/mo",
-      "plans": {
-        "free": {
-          "name": "Free",
-          "blurb": "For small shops starting clean stock control.",
-          "cta": "Start free",
-          "features": [
-            "1 user account",
-            "Up to 50 products",
-            "Receiving & sales",
-            "Damaged goods & QC photos",
-            "Basic dashboard",
-            "Community support"
-          ]
-        },
-        "shop": {
-          "name": "Store",
-          "blurb": "For daily operations with admins and staff.",
-          "cta": "Choose Store",
-          "features": [
-            "Up to 5 accounts (admin & staff)",
-            "Unlimited products",
-            "Full stocktakes",
-            "Reports + CSV export",
-            "QC photos with retention",
-            "Priority chat support"
-          ]
-        },
-        "business": {
-          "name": "Business",
-          "blurb": "For multi-location teams that need more control.",
-          "cta": "Choose Business",
-          "features": [
-            "Unlimited accounts & roles",
-            "Multi-location / multi-warehouse",
-            "Advanced aggregate reports",
-            "Owner read-only access",
-            "Full audit trail",
-            "Dedicated onboarding & support"
-          ]
-        }
-      }
+      "title": "Clear pricing, no surprises",
+      "body": "Pay monthly, or prepay for a longer period. Prices in rupiah, payment via Midtrans.",
+      "perMonth": "/{{count}} month",
+      "perYear": "/{{count}} year",
+      "equivalent": "About {{price}} per month",
+      "save": "Save {{amount}}",
+      "recommended": "Yearly prepay",
+      "recommendedGeneric": "Recommended",
+      "unavailable": "Plan prices could not be loaded right now. Reload the page shortly, or see prices on the Billing page after signing in.",
+      "choose": "Choose {{name}}",
+      "note": "Your subscription activates automatically after payment. Renewals are added after the current period ends.",
+      "blurb": {
+        "basic": "Pay monthly, stay flexible.",
+        "pro": "Pay once a year, no monthly renewals."
+      },
+      "features": [
+        "Product stock management",
+        "Receiving, sales, and stocktakes",
+        "Damaged goods records",
+        "Reports and CSV export",
+        "Multi-role users"
+      ],
+      "oneMonth": "/month",
+      "oneYear": "/year"
     },
     "cta": {
       "title": "Open stock from anywhere",
       "body": "Use a browser in the store or office. Create an account, or try the admin, staff, and owner demos first.",
-      "button": "Try free"
+      "button": "Sign up now"
     },
     "data": {
       "title": "Reports you can use",
@@ -151,7 +133,7 @@
       "contact": "Contact",
       "security": "Security",
       "tryTitle": "Try it today",
-      "tryBody": "Start free, or sign in with the admin, staff, or owner demo.",
+      "tryBody": "Create an account, or sign in with the admin, staff, or owner demo.",
       "tryCta": "Get started",
       "legal": "Terms & privacy",
       "copyright": "© {{year}} Hello Stock"
@@ -205,7 +187,7 @@
       }
     },
     "loginCta": "Sign in to the app",
-    "registerCta": "Create a free account"
+    "registerCta": "Create an account"
   },
   "status": {
     "title": "Status",

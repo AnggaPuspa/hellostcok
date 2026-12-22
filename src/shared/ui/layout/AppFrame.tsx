@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router'
+import { SubscriptionBadge } from '@/features/billing/ui/SubscriptionBadge.tsx'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
 import { bellIcon, searchIcon } from './nav.ts'
@@ -25,6 +26,7 @@ export function AppFrame() {
             onChange={(event) => setQuery(event.target.value)}
             leading={<img src={searchIcon.src} alt="" width={searchIcon.width} height={searchIcon.height} />}
           />
+          <SubscriptionBadge />
           <Button className="app-bell" aria-label="Notifikasi">
             <img src={bellIcon.src} alt="" width={bellIcon.width} height={bellIcon.height} />
           </Button>

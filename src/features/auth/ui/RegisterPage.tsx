@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { useRef, useState, type FormEvent } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import arrow from '@/assets/auth/arrow-right.svg'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { Heading } from '@/shared/ui/atoms/Heading.tsx'
@@ -15,6 +15,9 @@ import { PasswordField } from './PasswordField.tsx'
 
 export function RegisterPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const plan = searchParams.get('plan')
+  const planQuery = plan ? `?plan=${encodeURIComponent(plan)}` : ''
   const toast = useToast()
   const [storeName, setStoreName] = useState('')
   const [name, setName] = useState('')
@@ -23,24 +26,37 @@ export function RegisterPage() {
   const [confirm, setConfirm] = useState('')
   const [timezone, setTimezone] = useState('Asia/Jakarta')
   const [error, setError] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const locked = useRef(false)
 
-  if (getSession()) return <Navigate to="/dashboard" replace />
+  if (getSession()) return <Navigate to={plan ? `/langganan${planQuery}` : '/dashboard'} replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (password !== confirm) {
-      setError('Kata sandi tidak sama.')
-      toast.error('Kata sandi tidak sama.', 'Isi konfirmasi dengan kata sandi yang sama.')
+    if (locked.current) return
+    setError(null)
+    setEmailError(null)
+    if (password.length < 8) {
+      setError('Kata sandi minimal 8 karakter.')
       return
     }
-    const message = await register({ name, email, password, storeName, timezone })
-    if (message) {
-      setError(message)
-      toast.error('Daftar gagal.', message)
+    if (password !== confirm) {
+      setError('Kata sandi tidak sama.')
+      return
+    }
+    locked.current = true
+    setSubmitting(true)
+    const result = await register({ name, email, password, storeName, timezone })
+    if (!result.ok) {
+      locked.current = false
+      setSubmitting(false)
+      if (result.field === 'email') setEmailError(result.message)
+      else setError(result.message)
       return
     }
     toast.success('Akun berhasil dibuat.', name)
-    navigate('/dashboard')
+    navigate(plan ? `/langganan${planQuery}` : '/dashboard')
   }
 
   return (
@@ -81,6 +97,8 @@ export function RegisterPage() {
           placeholder="nama@email.com"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          invalid={emailError !== null}
+          hint={emailError}
           required
         />
         <label className="hs-field">
@@ -98,13 +116,13 @@ export function RegisterPage() {
         </label>
         <PasswordField label="Kata sandi" name="password" autoComplete="new-password" value={password} onChange={setPassword} />
         <PasswordField label="Konfirmasi kata sandi" name="confirm" autoComplete="new-password" value={confirm} onChange={setConfirm} />
-        <Button type="submit" size="lg" block>
-          Daftar
-          <img src={arrow} alt="" width="21.5238" height="21.5238" />
+        <Button type="submit" size="lg" block disabled={submitting} aria-busy={submitting}>
+          {submitting ? 'Mendaftarkan…' : 'Daftar'}
+          {submitting ? null : <img src={arrow} alt="" width="21.5238" height="21.5238" />}
         </Button>
       </form>
       <Text className="auth-switch">
-        Sudah punya akun? <TextLink to="/login">Masuk</TextLink>
+        Sudah punya akun? <TextLink to={`/login${planQuery}`}>Masuk</TextLink>
       </Text>
     </AuthLayout>
   )

@@ -3,7 +3,7 @@
     "brand": "Hello Stock",
     "home": "Beranda",
     "login": "Masuk",
-    "register": "Coba gratis",
+    "register": "Daftar sekarang",
     "guide": "Panduan",
     "contact": "Kontak",
     "status": "Status",
@@ -20,12 +20,14 @@
       "pricing": "Harga",
       "guide": "Panduan",
       "contact": "Kontak",
-      "menu": "Menu"
+      "menu": "Menu",
+      "billing": "Langganan",
+      "dashboard": "Dashboard"
     },
     "hero": {
       "title": "Stok toko cocok setiap hari",
       "body": "Catat penerimaan, penjualan, barang rusak, dan opname dalam satu tempat. Admin, petugas, dan pemilik pakai peran masing-masing — tanpa spreadsheet yang saling beda.",
-      "cta": "Coba gratis",
+      "cta": "Daftar sekarang",
       "imageAlt": "Dashboard Hello Stock di ruang stok"
     },
     "stock": {
@@ -53,55 +55,35 @@
       "imageAlt": "Review opname dan koreksi stok"
     },
     "pricing": {
-      "title": "Paket sesuai skala toko",
-      "body": "Mulai gratis untuk toko kecil, naik ke Toko atau Bisnis saat tim dan lokasi bertambah. Bayar bulanan, batalkan kapan saja.",
-      "period": "/bln",
-      "plans": {
-        "free": {
-          "name": "Gratis",
-          "blurb": "Untuk toko kecil yang baru merapikan stok.",
-          "cta": "Mulai gratis",
-          "features": [
-            "1 akun pengguna",
-            "Hingga 50 produk",
-            "Penerimaan & penjualan",
-            "Barang rusak & foto QC",
-            "Dashboard dasar",
-            "Dukungan komunitas"
-          ]
-        },
-        "shop": {
-          "name": "Toko",
-          "blurb": "Untuk operasional harian admin dan petugas.",
-          "cta": "Pilih paket Toko",
-          "features": [
-            "Hingga 5 akun (admin & petugas)",
-            "Produk tanpa batas",
-            "Opname stok lengkap",
-            "Laporan + ekspor CSV",
-            "Foto QC dengan retensi",
-            "Dukungan chat prioritas"
-          ]
-        },
-        "business": {
-          "name": "Bisnis",
-          "blurb": "Untuk multi-lokasi dan tim yang lebih besar.",
-          "cta": "Pilih paket Bisnis",
-          "features": [
-            "Akun & peran tanpa batas",
-            "Multi-lokasi / multi-gudang",
-            "Laporan agregat lanjutan",
-            "Akses pemilik baca saja",
-            "Audit trail lengkap",
-            "Onboarding & dukungan dedicated"
-          ]
-        }
-      }
+      "title": "Harga jelas, tanpa kejutan",
+      "body": "Pilih bayar bulanan atau bayar sekaligus untuk periode lebih panjang. Harga dalam rupiah, pembayaran lewat Midtrans.",
+      "perMonth": "/{{count}} bulan",
+      "perYear": "/{{count}} tahun",
+      "equivalent": "Setara {{price}} per bulan",
+      "save": "Hemat {{amount}}",
+      "recommended": "Bayar tahunan",
+      "recommendedGeneric": "Rekomendasi",
+      "unavailable": "Harga paket sedang tidak bisa dimuat. Muat ulang halaman sebentar lagi, atau lihat harga di halaman Langganan setelah masuk.",
+      "choose": "Pilih {{name}}",
+      "note": "Langganan aktif otomatis setelah pembayaran berhasil. Perpanjangan ditambahkan setelah masa aktif saat ini.",
+      "blurb": {
+        "basic": "Bayar bulanan, fleksibel kapan saja.",
+        "pro": "Bayar sekali setahun, tanpa perpanjangan tiap bulan."
+      },
+      "features": [
+        "Manajemen stok produk",
+        "Penerimaan, penjualan, dan opname",
+        "Pencatatan barang rusak",
+        "Laporan dan ekspor CSV",
+        "Pengguna multi-peran"
+      ],
+      "oneMonth": "/bulan",
+      "oneYear": "/tahun"
     },
     "cta": {
       "title": "Buka stok dari mana saja",
       "body": "Pakai browser di toko atau kantor. Daftar akun baru, atau coba dulu dengan demo admin, petugas, dan pemilik.",
-      "button": "Coba gratis"
+      "button": "Daftar sekarang"
     },
     "data": {
       "title": "Laporan yang bisa dipakai",
@@ -151,7 +133,7 @@
       "contact": "Kontak",
       "security": "Keamanan",
       "tryTitle": "Coba hari ini",
-      "tryBody": "Mulai gratis, atau masuk dengan demo admin, petugas, atau pemilik.",
+      "tryBody": "Daftar akun, atau masuk dengan demo admin, petugas, atau pemilik.",
       "tryCta": "Mulai sekarang",
       "legal": "Syarat & privasi",
       "copyright": "© {{year}} Hello Stock"
@@ -205,7 +187,7 @@
       }
     },
     "loginCta": "Masuk ke aplikasi",
-    "registerCta": "Buat akun gratis"
+    "registerCta": "Buat akun"
   },
   "status": {
     "title": "Status",
