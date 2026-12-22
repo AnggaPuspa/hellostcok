@@ -11,7 +11,9 @@ import { TextField } from '@/shared/ui/atoms/TextField.tsx'
 import { ownerReadOnlyLabel, roleTitle } from '@/shared/ui/layout/nav.ts'
 import { Card } from '@/shared/ui/molecules/Card.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
-import { StageTabs } from '@/shared/ui/molecules/StageTabs.tsx'
+import { ActiveFilters } from '@/shared/ui/molecules/ActiveFilters.tsx'
+import { FilterPopover } from '@/shared/ui/molecules/FilterPopover.tsx'
+import { ListToolbar } from '@/shared/ui/molecules/ListToolbar.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
@@ -37,10 +39,6 @@ export function ReportPage() {
   const session = getSession()
   const isOwner = session?.role === 'pemilik'
   const who = session ? (isOwner ? roleTitle[session.role] : session.name) : ''
-  const [range, setRange] = useState<ReportRange>('today')
-  const [sku, setSku] = useState('')
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
   const [applied, setApplied] = useState({ range: 'today' as ReportRange, sku: '', from: '', to: '' })
   const [stocks, setStocks] = useState<StockItem[]>([])
   const [report, setReport] = useState<ReportList | null>(null)
@@ -82,10 +80,11 @@ export function ReportPage() {
     }
   }, [applied, toast])
 
-  function applyFilter() {
+  function applyFilter(next: { range: string; sku: string; from: string; to: string }) {
+    const range = (next.range || 'today') as ReportRange
     setExportState('idle')
     setExportMeta(null)
-    setApplied({ range, sku, from, to })
+    setApplied({ range, sku: next.sku, from: range === 'custom' ? next.from : '', to: range === 'custom' ? next.to : '' })
   }
 
   async function prepareExport() {
@@ -126,43 +125,56 @@ export function ReportPage() {
       <PageHeader section="Laporan" detail={`${stamp()} · ${who}`} />
       {isOwner ? <Pill tone="up">{ownerReadOnlyLabel}</Pill> : null}
       <Card title="Laporan stok" className="product-card">
-        <StageTabs
-          value={range}
-          onChange={(id) => setRange(id as ReportRange)}
-          stages={ranges.map((item) => ({ id: item.id, label: item.label }))}
+        <ListToolbar
+          filter={
+            <FilterPopover
+              values={{ range: applied.range as string, sku: applied.sku, from: applied.from, to: applied.to }}
+              count={(applied.range !== 'today' ? 1 : 0) + (applied.sku ? 1 : 0)}
+              isValid={(draft) => draft.range !== 'custom' || (draft.from !== '' && draft.to !== '' && draft.from <= draft.to)}
+              onApply={applyFilter}
+            >
+              {(draft, set) => (
+                <>
+                  <SelectField label="Periode" name="report-period" value={draft.range || 'today'} onChange={(event) => set({ range: event.target.value })}>
+                    {ranges.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </SelectField>
+                  {draft.range === 'custom' ? (
+                    <div className="filter-dates">
+                      <TextField label="Dari" name="report-from" type="date" value={draft.from} max={draft.to || undefined} onChange={(event) => set({ from: event.target.value })} />
+                      <TextField label="Sampai" name="report-to" type="date" value={draft.to} min={draft.from || undefined} onChange={(event) => set({ to: event.target.value })} />
+                    </div>
+                  ) : null}
+                  <SelectField label="Produk" name="report-product" value={draft.sku} onChange={(event) => set({ sku: event.target.value })}>
+                    <option value="">Semua produk</option>
+                    {stocks.map((item) => (
+                      <option key={item.id} value={item.sku}>
+                        {item.name} · {item.sku}
+                      </option>
+                    ))}
+                  </SelectField>
+                </>
+              )}
+            </FilterPopover>
+          }
+          secondary={
+            <Button variant="secondary" onClick={() => void prepareExport()}>
+              Ekspor CSV
+            </Button>
+          }
         />
-        <div className="product-tools">
-          <SelectField
-            label="Periode"
-            name="report-period"
-            value={range}
-            onChange={(event) => setRange(event.target.value as ReportRange)}
-          >
-            {ranges.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField label="Produk" name="report-product" value={sku} onChange={(event) => setSku(event.target.value)}>
-            <option value="">Semua produk</option>
-            {stocks.map((item) => (
-              <option key={item.id} value={item.sku}>
-                {item.name} · {item.sku}
-              </option>
-            ))}
-          </SelectField>
-          <Button onClick={applyFilter}>Terapkan filter</Button>
-          <Button variant="secondary" onClick={() => void prepareExport()}>
-            Ekspor CSV
-          </Button>
-        </div>
-        {range === 'custom' ? (
-          <div className="product-pair">
-            <TextField label="Dari" name="report-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-            <TextField label="Sampai" name="report-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
-          </div>
-        ) : null}
+        <ActiveFilters
+          filters={[
+            applied.range !== 'today'
+              ? { id: 'range', label: `Periode: ${applied.range === 'custom' ? `${applied.from} sampai ${applied.to}` : (ranges.find((item) => item.id === applied.range)?.label ?? applied.range)}`, onRemove: () => applyFilter({ ...applied, range: 'today' }) }
+              : null,
+            applied.sku ? { id: 'sku', label: `Produk: ${applied.sku}`, onRemove: () => applyFilter({ ...applied, sku: '' }) } : null,
+          ].filter((chip) => chip !== null)}
+          onReset={() => applyFilter({ range: 'today', sku: '', from: '', to: '' })}
+        />
         <Text>{report?.summary ?? 'Memuat…'}</Text>
         <Table caption="Laporan stok">
           <TableHeader>

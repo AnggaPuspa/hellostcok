@@ -704,3 +704,83 @@ select.hs-input { appearance: none; }
 .hs-pagination-item { display: inline-flex; align-items: center; gap: 6px; }
 .hs-pagination-size { width: auto; flex-direction: row; align-items: center; gap: 6px; margin-right: 8px; }
 .hs-table-foot-row { flex-wrap: wrap; }
+
+/* Filter toolbar and popover */
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.list-toolbar-search { flex: 1 1 260px; max-width: 420px; }
+.list-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.filter-root { position: relative; }
+.filter-button.hs-btn { display: inline-flex; align-items: center; gap: 8px; }
+.filter-button.is-active.hs-btn { border-color: var(--action); color: var(--soft-ink); background: var(--soft-bg); }
+.filter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--action);
+  color: var(--on-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.filter-backdrop { display: none; }
+.filter-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 320px;
+  padding: 16px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(14, 38, 46, 0.16);
+}
+.filter-fields { display: flex; flex-direction: column; gap: 12px; }
+.filter-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.filter-footer { display: flex; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.filter-footer .hs-btn { flex: 1; }
+.period-button.hs-btn { display: inline-flex; align-items: center; gap: 8px; }
+.period-panel { width: 260px; gap: 4px; padding: 8px; }
+.period-item.hs-btn { justify-content: flex-start; width: 100%; background: transparent; color: var(--ink); text-align: left; }
+.period-item.is-selected.hs-btn { background: var(--soft-bg); color: var(--soft-ink); }
+.period-custom { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding: 12px 8px 4px; border-top: 1px solid var(--border); }
+.dash-aside { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.dash-aside .period-panel { right: 0; }
+
+@media (max-width: 640px) {
+  .list-toolbar-search { flex-basis: 100%; max-width: none; }
+  .list-toolbar-actions { width: 100%; margin-left: 0; }
+  .filter-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(14, 38, 46, 0.45);
+  }
+  .filter-panel,
+  .period-panel {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 41;
+    width: auto;
+    max-height: 85svh;
+    overflow-y: auto;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}

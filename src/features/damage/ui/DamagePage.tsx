@@ -10,10 +10,13 @@ import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
+import { FilterPopover } from '@/shared/ui/molecules/FilterPopover.tsx'
+import { ListToolbar } from '@/shared/ui/molecules/ListToolbar.tsx'
 import { ActiveFilters } from '@/shared/ui/molecules/ActiveFilters.tsx'
 import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
 import { Pagination } from '@/shared/ui/molecules/Pagination.tsx'
 import { PeriodFilter } from '@/shared/ui/molecules/PeriodFilter.tsx'
+import { periodIsValid } from '@/shared/lib/periodDraft.ts'
 import { csvFilename, downloadCsv } from '@/shared/lib/csv.ts'
 import { useListQuery, useSearchInput } from '@/shared/lib/useListQuery.ts'
 import { periodLabel } from '@/shared/api/time-range.ts'
@@ -101,24 +104,39 @@ export function DamagePage() {
     <section className="dash-page">
       <PageHeader section="Barang Rusak" detail={`${stamp()} · ${session?.name ?? ''}`} />
       <Card title="Daftar barang rusak">
-        <div className="product-tools">
-          <TextField label="Cari" name="damage-search" value={search} placeholder="Cari kode / nama / SKU" onChange={(event) => setSearch(event.target.value)} />
-          <SelectField className="product-filter" label="Disposisi" name="damage-filter" value={disposition} onChange={(event) => update({ disposisi: event.target.value })}>
-            <option value="">Semua disposisi</option>
-            {dispositions.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </SelectField>
-          <Button variant="secondary" onClick={() => void exportCsv()}>
-            Ekspor CSV
-          </Button>
-          <Button onClick={() => navigate('/barang-rusak/baru')}>Catatan baru</Button>
-        </div>
-        <div className="list-period">
-          <PeriodFilter value={list.range} from={list.from} to={list.to} onChange={(next) => update(next)} />
-        </div>
+        <ListToolbar
+          search={
+            <TextField hideLabel label="Cari" name="damage-search" value={search} placeholder="Cari kode / nama / SKU" onChange={(event) => setSearch(event.target.value)} />
+          }
+          filter={
+            <FilterPopover
+              values={{ disposisi: disposition, periode: list.periodMs ? list.range : '', from: list.from, to: list.to }}
+              count={[disposition, list.periodMs ? list.range : ''].filter(Boolean).length}
+              isValid={periodIsValid}
+              onApply={(next) => update({ ...next, from: next.periode === 'custom' ? next.from : '', to: next.periode === 'custom' ? next.to : '' })}
+            >
+              {(draft, set) => (
+                <>
+                  <SelectField label="Disposisi" name="damage-filter" value={draft.disposisi} onChange={(event) => set({ disposisi: event.target.value })}>
+                    <option value="">Semua disposisi</option>
+                    {dispositions.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <PeriodFilter periode={draft.periode} from={draft.from} to={draft.to} onChange={(next) => set(next)} />
+                </>
+              )}
+            </FilterPopover>
+          }
+          secondary={
+            <Button variant="secondary" onClick={() => void exportCsv()}>
+              Ekspor CSV
+            </Button>
+          }
+          primary={<Button onClick={() => navigate('/barang-rusak/baru')}>Catatan baru</Button>}
+        />
         <ActiveFilters filters={chips} onReset={list.reset} />
         <Table caption="Daftar barang rusak">
           <TableHeader>

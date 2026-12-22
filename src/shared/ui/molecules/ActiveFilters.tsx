@@ -18,7 +18,7 @@ export function ActiveFilters({ filters, onReset }: ActiveFiltersProps) {
         </Chip>
       ))}
       <Button variant="secondary" onClick={onReset}>
-        Reset filter
+        Hapus semua
       </Button>
     </div>
   )
