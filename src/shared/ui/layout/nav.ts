@@ -35,6 +35,7 @@ export const navItems: NavItem[] = [
   { to: '/barang-rusak', label: 'Barang Rusak', icon: rusak, width: 24, height: 24, end: false, roles: ['admin', 'petugas'] },
   { to: '/opname', label: 'Opname', icon: opname, width: 18.48, height: 22.06, end: false, roles: ['admin', 'petugas'] },
   { to: '/laporan', label: 'Laporan', icon: laporan, width: 19.98, height: 20.2, end: false, roles: ['admin', 'pemilik', 'petugas'] },
+  { to: '/langganan', label: 'Langganan', icon: penjualan, width: 22.947, height: 21.4375, end: false, roles: ['admin'] },
   { to: '/pengguna', label: 'Pengguna', icon: pengguna, width: 24, height: 24, end: false, roles: ['admin'] },
 ]
 
