@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
@@ -10,7 +10,16 @@ import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
-import { getDamages } from '../api/damage.api.ts'
+import { ActiveFilters } from '@/shared/ui/molecules/ActiveFilters.tsx'
+import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
+import { Pagination } from '@/shared/ui/molecules/Pagination.tsx'
+import { PeriodFilter } from '@/shared/ui/molecules/PeriodFilter.tsx'
+import { csvFilename, downloadCsv } from '@/shared/lib/csv.ts'
+import { useListQuery, useSearchInput } from '@/shared/lib/useListQuery.ts'
+import { periodLabel } from '@/shared/api/time-range.ts'
+import type { PageMeta } from '@/shared/api/pagination.ts'
+import { dispositionToApi } from '@/shared/api/mappers.ts'
+import { exportDamages, listDamages } from '../api/damage.api.ts'
 import { dispositions } from '../model/damage.form.ts'
 import type { Damage } from '../model/damage.types.ts'
 
@@ -28,54 +37,89 @@ export function DamagePage() {
   const navigate = useNavigate()
   const toast = useToast()
   const session = getSession()
+  const list = useListQuery()
+  const { update, page, perPage } = list
+  const q = list.get('q')
+  const disposition = list.get('disposisi')
+  const [search, setSearch] = useSearchInput(q, useCallback((next: string) => update({ q: next }), [update]))
   const [rows, setRows] = useState<Damage[]>([])
-  const [query, setQuery] = useState('')
-  const [disposition, setDisposition] = useState('semua')
+  const [meta, setMeta] = useState<PageMeta | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  const request = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    const keep = needle ? (item: Damage) => `${item.code} ${item.name} ${item.sku}`.toLowerCase().includes(needle) : undefined
+    return {
+      query: {
+        disposition: disposition ? dispositionToApi(disposition) : undefined,
+        start_ms: list.periodMs ? String(list.periodMs.start_ms) : undefined,
+        end_ms: list.periodMs ? String(list.periodMs.end_ms) : undefined,
+      },
+      keep,
+    }
+  }, [q, disposition, list.periodMs])
 
   useEffect(() => {
     let active = true
-    getDamages()
-      .then((list) => {
-        if (active) setRows(list.data)
+    listDamages(request, page, perPage)
+      .then((result) => {
+        if (!active) return
+        setRows(result.data)
+        setMeta(result.meta)
       })
       .catch((error: unknown) => {
         if (!active) return
-        toast.error('Daftar barang rusak gagal dimuat.', failureText(error, 'Fake server tidak menjawab.'))
+        toast.error('Daftar barang rusak gagal dimuat.', failureText(error, 'Server tidak menjawab.'))
       })
     return () => {
       active = false
     }
-  }, [toast])
+  }, [toast, request, page, perPage])
 
-  const visible = useMemo(
-    () =>
-      rows.filter((item) => {
-        const haystack = `${item.code} ${item.name} ${item.sku}`.toLowerCase()
-        const matchesQuery = haystack.includes(query.trim().toLowerCase())
-        const matchesDisposition = disposition === 'semua' || item.disposition === disposition
-        return matchesQuery && matchesDisposition
-      }),
-    [rows, query, disposition],
-  )
-  const selected = visible.find((item) => item.id === selectedId) ?? null
+  const chips = [
+    q.trim() ? { id: 'q', label: `Cari: ${q.trim()}`, onRemove: () => update({ q: undefined }) } : null,
+    disposition ? { id: 'disposisi', label: `Disposisi: ${disposition}`, onRemove: () => update({ disposisi: undefined }) } : null,
+    list.periodMs ? { id: 'periode', label: `Periode: ${periodLabel(list.range, list.from, list.to)}`, onRemove: () => update({ periode: undefined, from: undefined, to: undefined }) } : null,
+  ].filter((chip) => chip !== null)
+
+  async function exportCsv() {
+    try {
+      const data = await exportDamages(request)
+      downloadCsv(
+        csvFilename('barang-rusak'),
+        ['Kode', 'Produk', 'SKU', 'Jumlah', 'Disposisi', 'Catatan', 'Tanggal'],
+        data.map((item) => [item.code, item.name, item.sku, item.quantity, item.dispositionLabel, item.note, item.at]),
+      )
+    } catch (error: unknown) {
+      toast.error('Ekspor CSV gagal.', failureText(error, 'Data tidak bisa diekspor.'))
+    }
+  }
+
+  const selected = rows.find((item) => item.id === selectedId) ?? null
 
   return (
     <section className="dash-page">
       <PageHeader section="Barang Rusak" detail={`${stamp()} · ${session?.name ?? ''}`} />
       <Card title="Daftar barang rusak">
         <div className="product-tools">
-          <TextField label="Cari" name="damage-search" value={query} placeholder="Cari kode / nama / SKU" onChange={(event) => setQuery(event.target.value)} />
-          <SelectField className="product-filter" label="Filter" name="damage-filter" value={disposition} onChange={(event) => setDisposition(event.target.value)}>
-            <option value="semua">Semua disposisi</option>
+          <TextField label="Cari" name="damage-search" value={search} placeholder="Cari kode / nama / SKU" onChange={(event) => setSearch(event.target.value)} />
+          <SelectField className="product-filter" label="Disposisi" name="damage-filter" value={disposition} onChange={(event) => update({ disposisi: event.target.value })}>
+            <option value="">Semua disposisi</option>
             {dispositions.map((item) => (
               <option key={item} value={item}>
                 {item}
               </option>
             ))}
           </SelectField>
+          <Button variant="secondary" onClick={() => void exportCsv()}>
+            Ekspor CSV
+          </Button>
           <Button onClick={() => navigate('/barang-rusak/baru')}>Catatan baru</Button>
         </div>
+        <div className="list-period">
+          <PeriodFilter value={list.range} from={list.from} to={list.to} onChange={(next) => update(next)} />
+        </div>
+        <ActiveFilters filters={chips} onReset={list.reset} />
         <Table caption="Daftar barang rusak">
           <TableHeader>
             <TableHeaderCell className="product-check" />
@@ -86,7 +130,7 @@ export function DamagePage() {
             <TableHeaderCell>Tanggal</TableHeaderCell>
           </TableHeader>
           <TableBody>
-            {visible.map((item) => (
+            {rows.map((item) => (
               <TableRow key={item.id} selected={item.id === selectedId}>
                 <TableCell className="product-check">
                   <Checkbox
@@ -107,8 +151,21 @@ export function DamagePage() {
               </TableRow>
             ))}
           </TableBody>
-          <TableFooter colSpan={6} start={`Menampilkan ${visible.length} dari ${rows.length} transaksi`} end={`${visible.length === 0 ? 0 : 1} dari 1`} />
+          <TableFooter
+            colSpan={6}
+            start={`Menampilkan ${rows.length} dari ${meta?.total ?? 0} catatan`}
+            end={
+              <Pagination
+                page={meta?.page ?? page}
+                lastPage={meta?.last_page ?? 1}
+                perPage={perPage}
+                onPage={(next) => update({ page: next > 1 ? String(next) : undefined })}
+                onPerPage={(next) => update({ per_page: String(next) })}
+              />
+            }
+          />
         </Table>
+        {meta && rows.length === 0 ? <EmptyState title="Data tidak ditemukan." body="Ubah atau reset filter untuk melihat data lain." /> : null}
         <div className="product-form-actions product-form-actions-start">
           <Button variant="secondary" disabled={!selected} onClick={() => selected && navigate(`/barang-rusak/${selected.id}`)}>
             Lihat detail

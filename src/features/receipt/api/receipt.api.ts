@@ -2,21 +2,28 @@ import { api } from '@/shared/api/client.ts'
 import { uploadFile } from '@/shared/api/files.api.ts'
 import { conditionToApi, toReceipt, type ApiTransaction, type ApiTransactionDetail } from '@/shared/api/mappers.ts'
 import { idempotencyHeaders } from '@/shared/api/idempotency.ts'
-import { fetchAllPages } from '@/shared/api/pagination.ts'
+import { listAll, listPage, type ListRequest } from '@/shared/api/pagination.ts'
 import { loadProductMap } from '@/features/stock/api/stock.api.ts'
-import type { ReceiptInput } from '../model/receipt.types.ts'
+import type { Receipt, ReceiptInput } from '../model/receipt.types.ts'
 
-async function listByType(type: 'IN' | 'OUT') {
-  const [rows, products] = await Promise.all([
-    fetchAllPages<ApiTransaction>('/inventory/transactions', { type }),
-    loadProductMap(),
-  ])
-  return rows.map((tx) => toReceipt(tx, products.get(tx.product_id)))
+function typeFor(path: string) {
+  return path.includes('sales') ? 'OUT' : 'IN'
 }
 
-export function getReceipts(path = '/receipts') {
-  const type = path.includes('sales') ? 'OUT' : 'IN'
-  return listByType(type).then((data) => ({ data }))
+export async function listReceipts(path: string, request: ListRequest<Receipt>, page: number, perPage: number) {
+  const products = await loadProductMap()
+  const map = (tx: ApiTransaction) => toReceipt(tx, products.get(tx.product_id))
+  return listPage<ApiTransaction, Receipt>('/inventory/transactions', withType(path, request), map, page, perPage)
+}
+
+export async function exportReceipts(path: string, request: ListRequest<Receipt>) {
+  const products = await loadProductMap()
+  const map = (tx: ApiTransaction) => toReceipt(tx, products.get(tx.product_id))
+  return listAll<ApiTransaction, Receipt>('/inventory/transactions', withType(path, request), map)
+}
+
+function withType(path: string, request: ListRequest<Receipt>): ListRequest<Receipt> {
+  return { ...request, query: { ...request.query, type: typeFor(path) } }
 }
 
 export async function getReceipt(id: string, _path = '/receipts') {

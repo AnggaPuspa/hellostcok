@@ -2,9 +2,9 @@ import { api } from '@/shared/api/client.ts'
 import { uploadFile } from '@/shared/api/files.api.ts'
 import { toOpname, type ApiTransaction } from '@/shared/api/mappers.ts'
 import { idempotencyHeaders } from '@/shared/api/idempotency.ts'
-import { fetchAllPages } from '@/shared/api/pagination.ts'
+import { fetchAllPages, listAll, listPage, type ListRequest } from '@/shared/api/pagination.ts'
 import { loadProductMap } from '@/features/stock/api/stock.api.ts'
-import type { OpnameInput } from '../model/opname.types.ts'
+import type { Opname, OpnameInput } from '../model/opname.types.ts'
 
 async function listOpnameRows() {
   const [rows, products] = await Promise.all([
@@ -12,6 +12,22 @@ async function listOpnameRows() {
     loadProductMap(),
   ])
   return rows.map((tx) => toOpname(tx, products.get(tx.product_id)))
+}
+
+export async function listOpnames(request: ListRequest<Opname>, page: number, perPage: number) {
+  const products = await loadProductMap()
+  const map = (tx: ApiTransaction) => toOpname(tx, products.get(tx.product_id))
+  return listPage<ApiTransaction, Opname>('/inventory/transactions', adjust(request), map, page, perPage)
+}
+
+export async function exportOpnames(request: ListRequest<Opname>) {
+  const products = await loadProductMap()
+  const map = (tx: ApiTransaction) => toOpname(tx, products.get(tx.product_id))
+  return listAll<ApiTransaction, Opname>('/inventory/transactions', adjust(request), map)
+}
+
+function adjust(request: ListRequest<Opname>): ListRequest<Opname> {
+  return { ...request, query: { ...request.query, type: 'ADJUST' } }
 }
 
 export async function getOpnames() {

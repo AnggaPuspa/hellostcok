@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
@@ -10,7 +10,16 @@ import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
-import { getReceipts } from '../api/receipt.api.ts'
+import { ActiveFilters } from '@/shared/ui/molecules/ActiveFilters.tsx'
+import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
+import { Pagination } from '@/shared/ui/molecules/Pagination.tsx'
+import { PeriodFilter } from '@/shared/ui/molecules/PeriodFilter.tsx'
+import { useStaffOptions } from '@/features/auth/model/useStaffOptions.ts'
+import { csvFilename, downloadCsv } from '@/shared/lib/csv.ts'
+import { useListQuery, useSearchInput } from '@/shared/lib/useListQuery.ts'
+import { periodLabel } from '@/shared/api/time-range.ts'
+import type { PageMeta } from '@/shared/api/pagination.ts'
+import { exportReceipts, listReceipts } from '../api/receipt.api.ts'
 import { flows, type FlowKind } from '../model/flow.ts'
 import { conditions } from '../model/receipt.form.ts'
 import type { Receipt } from '../model/receipt.types.ts'
@@ -30,38 +39,73 @@ export function ReceiptPage({ kind = 'in' }: { kind?: FlowKind }) {
   const navigate = useNavigate()
   const toast = useToast()
   const session = getSession()
-  const [receipts, setReceipts] = useState<Receipt[]>([])
-  const [query, setQuery] = useState('')
-  const [condition, setCondition] = useState('semua')
+  const list = useListQuery()
+  const { update, page, perPage } = list
+  const q = list.get('q')
+  const condition = list.get('kondisi')
+  const staff = list.get('petugas')
+  const staffOptions = useStaffOptions()
+  const [search, setSearch] = useSearchInput(q, useCallback((next: string) => update({ q: next }), [update]))
+  const [rows, setRows] = useState<Receipt[]>([])
+  const [meta, setMeta] = useState<PageMeta | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  const request = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    const keep =
+      needle || condition
+        ? (item: Receipt) =>
+            `${item.code} ${item.name} ${item.sku}`.toLowerCase().includes(needle) && (!condition || item.condition === condition)
+        : undefined
+    return {
+      query: {
+        processed_by: staff || undefined,
+        start_ms: list.periodMs ? String(list.periodMs.start_ms) : undefined,
+        end_ms: list.periodMs ? String(list.periodMs.end_ms) : undefined,
+      },
+      keep,
+    }
+  }, [q, condition, staff, list.periodMs])
 
   useEffect(() => {
     let active = true
-    getReceipts(flow.api)
-      .then((list) => {
-        if (active) setReceipts(list.data)
+    listReceipts(flow.api, request, page, perPage)
+      .then((result) => {
+        if (!active) return
+        setRows(result.data)
+        setMeta(result.meta)
       })
       .catch((error: unknown) => {
         if (!active) return
-        toast.error(flow.loadError, failureText(error, 'Fake server tidak menjawab.'))
+        toast.error(flow.loadError, failureText(error, 'Server tidak menjawab.'))
       })
     return () => {
       active = false
     }
-  }, [toast, flow.api, flow.loadError])
+  }, [toast, flow.api, flow.loadError, request, page, perPage])
 
-  const visible = useMemo(
-    () =>
-      receipts.filter((item) => {
-        const haystack = `${item.code} ${item.name} ${item.sku}`.toLowerCase()
-        const matchesQuery = haystack.includes(query.trim().toLowerCase())
-        const matchesCondition = condition === 'semua' || item.condition === condition
-        return matchesQuery && matchesCondition
-      }),
-    [receipts, query, condition],
-  )
+  const staffName = staffOptions.find((item) => item.id === staff)?.name ?? staff
+  const chips = [
+    q.trim() ? { id: 'q', label: `Cari: ${q.trim()}`, onRemove: () => update({ q: undefined }) } : null,
+    condition ? { id: 'kondisi', label: `Kondisi: ${condition}`, onRemove: () => update({ kondisi: undefined }) } : null,
+    staff ? { id: 'petugas', label: `Petugas: ${staffName}`, onRemove: () => update({ petugas: undefined }) } : null,
+    list.periodMs ? { id: 'periode', label: `Periode: ${periodLabel(list.range, list.from, list.to)}`, onRemove: () => update({ periode: undefined, from: undefined, to: undefined }) } : null,
+  ].filter((chip) => chip !== null)
 
-  const selected = visible.find((item) => item.id === selectedId) ?? null
+  async function exportCsv() {
+    try {
+      const data = await exportReceipts(flow.api, request)
+      downloadCsv(
+        csvFilename(flow.section.toLowerCase()),
+        ['Kode transaksi', 'Produk', 'SKU', 'Jumlah', 'Kondisi', 'Tanggal'],
+        data.map((item) => [item.code, item.name, item.sku, item.quantity, item.condition, item.at]),
+      )
+    } catch (error: unknown) {
+      toast.error('Ekspor CSV gagal.', failureText(error, 'Data tidak bisa diekspor.'))
+    }
+  }
+
+  const selected = rows.find((item) => item.id === selectedId) ?? null
 
   function openDetail() {
     if (!selected) return
@@ -76,20 +120,37 @@ export function ReceiptPage({ kind = 'in' }: { kind?: FlowKind }) {
           <TextField
             label="Cari"
             name={`${kind}-search`}
-            value={query}
+            value={search}
             placeholder="Cari kode / nama / SKU"
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
           />
-          <SelectField className="product-filter" label="Filter" name={`${kind}-condition`} value={condition} onChange={(event) => setCondition(event.target.value)}>
-            <option value="semua">Semua kondisi</option>
+          <SelectField className="product-filter" label="Kondisi" name={`${kind}-condition`} value={condition} onChange={(event) => update({ kondisi: event.target.value })}>
+            <option value="">Semua kondisi</option>
             {conditions.map((item) => (
               <option key={item} value={item}>
                 {item}
               </option>
             ))}
           </SelectField>
+          {staffOptions.length > 0 ? (
+            <SelectField className="product-filter" label="Petugas" name="list-staff" value={staff} onChange={(event) => update({ petugas: event.target.value })}>
+              <option value="">Semua petugas</option>
+              {staffOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </SelectField>
+          ) : null}
+          <Button variant="secondary" onClick={() => void exportCsv()}>
+            Ekspor CSV
+          </Button>
           <Button onClick={() => navigate(`${flow.listPath}/baru`)}>{flow.newLabel}</Button>
         </div>
+        <div className="list-period">
+          <PeriodFilter value={list.range} from={list.from} to={list.to} onChange={(next) => update(next)} />
+        </div>
+        <ActiveFilters filters={chips} onReset={list.reset} />
         <Table caption={flow.listTitle}>
           <TableHeader>
             <TableHeaderCell className="product-check" />
@@ -100,7 +161,7 @@ export function ReceiptPage({ kind = 'in' }: { kind?: FlowKind }) {
             <TableHeaderCell>Tanggal</TableHeaderCell>
           </TableHeader>
           <TableBody>
-            {visible.map((item) => (
+            {rows.map((item) => (
               <TableRow key={item.id} selected={item.id === selectedId}>
                 <TableCell className="product-check">
                   <Checkbox
@@ -123,10 +184,19 @@ export function ReceiptPage({ kind = 'in' }: { kind?: FlowKind }) {
           </TableBody>
           <TableFooter
             colSpan={6}
-            start={`Menampilkan ${visible.length} dari ${receipts.length} transaksi`}
-            end={`${visible.length === 0 ? 0 : 1} dari 1`}
+            start={`Menampilkan ${rows.length} dari ${meta?.total ?? 0} transaksi`}
+            end={
+              <Pagination
+                page={meta?.page ?? page}
+                lastPage={meta?.last_page ?? 1}
+                perPage={perPage}
+                onPage={(next) => update({ page: next > 1 ? String(next) : undefined })}
+                onPerPage={(next) => update({ per_page: String(next) })}
+              />
+            }
           />
         </Table>
+        {meta && rows.length === 0 ? <EmptyState title="Data tidak ditemukan." body="Ubah atau reset filter untuk melihat data lain." /> : null}
         <div className="product-form-actions product-form-actions-start">
           <Button variant="secondary" disabled={!selected} onClick={openDetail}>
             Lihat detail

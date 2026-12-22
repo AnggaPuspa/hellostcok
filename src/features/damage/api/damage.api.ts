@@ -6,9 +6,9 @@ import {
   type ApiDamageRecord,
 } from '@/shared/api/mappers.ts'
 import { idempotencyHeaders } from '@/shared/api/idempotency.ts'
-import { fetchAllPages } from '@/shared/api/pagination.ts'
+import { fetchAllPages, listAll, listPage, type ListRequest } from '@/shared/api/pagination.ts'
 import { loadProductMap } from '@/features/stock/api/stock.api.ts'
-import type { DamageInput } from '../model/damage.types.ts'
+import type { Damage, DamageInput } from '../model/damage.types.ts'
 
 async function loadDamages() {
   const [records, products] = await Promise.all([
@@ -16,6 +16,18 @@ async function loadDamages() {
     loadProductMap(),
   ])
   return records.map((record) => toDamage(record, products.get(record.product_id)))
+}
+
+export async function listDamages(request: ListRequest<Damage>, page: number, perPage: number) {
+  const products = await loadProductMap()
+  const map = (record: ApiDamageRecord) => toDamage(record, products.get(record.product_id))
+  return listPage<ApiDamageRecord, Damage>('/damage-records', request, map, page, perPage)
+}
+
+export async function exportDamages(request: ListRequest<Damage>) {
+  const products = await loadProductMap()
+  const map = (record: ApiDamageRecord) => toDamage(record, products.get(record.product_id))
+  return listAll<ApiDamageRecord, Damage>('/damage-records', request, map)
 }
 
 export async function getDamages() {

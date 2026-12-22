@@ -1,11 +1,14 @@
 import type { Session, Role } from '@/features/auth/model/session.ts'
-import type { DashboardView } from '@/features/dashboard/model/dashboard.types.ts'
+import type { DashboardSource, DashboardView } from '@/features/dashboard/model/dashboard.types.ts'
 import type { Damage } from '@/features/damage/model/damage.types.ts'
 import type { Opname } from '@/features/opname/model/opname.types.ts'
 import type { Receipt } from '@/features/receipt/model/receipt.types.ts'
 import type { ReportDetail, ReportList, ReportRow, ReportTransaction } from '@/features/report/model/report.types.ts'
 import type { StockHistory, StockItem } from '@/features/stock/model/stock.types.ts'
+import { formatNumber } from '@/shared/lib/format.ts'
 import { formatPeriodLabel } from '@/shared/api/time-range.ts'
+
+export const LOW_STOCK_THRESHOLD = 5
 
 export type ApiProduct = {
   id: string
@@ -185,80 +188,130 @@ export function conditionToApi(value: string) {
   return value.toLowerCase() === 'rusak' ? 'rusak' : 'baik'
 }
 
+function deltaNote(current: number, previous: number | undefined, compareLabel: string) {
+  if (previous === undefined) return { note: 'Belum ada pembanding', tone: 'up' as const }
+  if (previous === 0) {
+    return current === 0
+      ? { note: `Sama dengan ${compareLabel}`, tone: 'up' as const }
+      : { note: `Baru, ${compareLabel} kosong`, tone: 'up' as const }
+  }
+  const percent = Math.round(((current - previous) / previous) * 100)
+  if (percent === 0) return { note: `Sama dengan ${compareLabel}`, tone: 'up' as const }
+  return {
+    note: `${percent > 0 ? '+' : '−'}${Math.abs(percent)}% vs ${compareLabel}`,
+    tone: percent > 0 ? ('up' as const) : ('down' as const),
+  }
+}
+
+function transactionHref(tx: ApiTransaction) {
+  if (tx.type === 'IN') return `/penerimaan/${tx.id}`
+  if (tx.type === 'OUT') return `/penjualan/${tx.id}`
+  if (tx.type === 'ADJUST') return `/opname/${tx.id}`
+  return undefined
+}
+
+function dayLabel(point: { date?: string; start_ms: number }) {
+  // The server buckets by store-local day and sends that day as YYYY-MM-DD, so prefer it over browser time.
+  const match = point.date?.match(/^\d{4}-(\d{2})-(\d{2})$/)
+  if (match) return `${match[2]}/${match[1]}`
+  const ms = point.start_ms
+  return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: '2-digit' }).format(new Date(ms))
+}
+
 export function toDashboardView(
-  summary: {
-    cards: { stock_total: number; inbound_qty: number; outbound_qty: number; adjust_qty: number }
-    recent_transactions: ApiTransaction[]
-    units_on_hold: number
-  },
+  source: DashboardSource,
   productMap: Map<string, ApiProduct>,
+  canOpen: (path: string) => boolean = () => false,
 ): DashboardView {
   const greetedAt = formatTimestamp(Date.now())
+  const { cards, previous, compareLabel, periodLabel } = source
+  const totalQty = cards.inbound_qty + cards.outbound_qty
+  const peakIndex = source.series.reduce(
+    (best, point, index, list) =>
+      point.inbound_qty + point.outbound_qty > list[best].inbound_qty + list[best].outbound_qty ? index : best,
+    0,
+  )
+  const days = Math.max(1, source.series.length)
+  const rankMeta = (count: number) => (count === 0 ? periodLabel : `${count} produk · ${periodLabel}`)
+
   return {
     section: 'Dashboard',
     greetedAt,
     summary: {
-      title: 'Ringkasan hari ini',
+      title: `Ringkasan ${periodLabel.toLowerCase()}`,
       meta: 'Data dari Hello Stock API',
-      chip: 'Live',
+      chip: periodLabel,
       metrics: [
         {
           label: 'Total stok',
-          value: String(summary.cards.stock_total),
+          value: formatNumber(cards.stock_total),
           tone: 'up',
           note: 'Unit tercatat',
-          detail: `${summary.units_on_hold} unit ditahan (rusak)`,
+          detail: `${formatNumber(source.unitsOnHold)} unit ditahan (rusak)`,
         },
         {
           label: 'Penerimaan',
-          value: String(summary.cards.inbound_qty),
-          tone: 'up',
-          note: 'IN hari ini',
-          detail: 'Qty masuk',
+          value: formatNumber(cards.inbound_qty),
+          ...deltaNote(cards.inbound_qty, previous?.inbound_qty, compareLabel),
+          detail: 'Qty masuk (IN)',
         },
         {
           label: 'Penjualan',
-          value: String(summary.cards.outbound_qty),
-          tone: 'down',
-          note: 'OUT hari ini',
-          detail: 'Qty keluar',
+          value: formatNumber(cards.outbound_qty),
+          ...deltaNote(cards.outbound_qty, previous?.outbound_qty, compareLabel),
+          detail: 'Qty keluar (OUT)',
         },
         {
           label: 'Koreksi',
-          value: String(summary.cards.adjust_qty),
-          tone: 'up',
-          note: 'ADJUST',
-          detail: 'Qty koreksi opname',
+          value: formatNumber(cards.adjust_qty),
+          ...deltaNote(cards.adjust_qty, previous?.adjust_qty, compareLabel),
+          detail: 'Qty koreksi opname (ADJ)',
         },
       ],
     },
     performance: {
-      title: 'Pergerakan stok',
-      range: 'Hari ini',
-      average: summary.cards.inbound_qty + summary.cards.outbound_qty,
-      averageLabel: 'Total transaksi qty',
-      score: String(summary.recent_transactions.length),
-      scoreLabel: 'Transaksi terbaru',
-      months: [
-        { label: 'IN', value: summary.cards.inbound_qty },
-        { label: 'OUT', value: summary.cards.outbound_qty, peak: summary.cards.outbound_qty > summary.cards.inbound_qty },
-        { label: 'ADJ', value: summary.cards.adjust_qty },
-      ],
+      title: 'Pergerakan stok harian',
+      range: periodLabel,
+      average: Math.round(totalQty / days),
+      averageLabel: `Rata-rata ${formatNumber(Math.round(totalQty / days))} per hari`,
+      score: formatNumber(totalQty),
+      scoreLabel: 'Qty masuk + keluar',
+      legend: ['Masuk (IN)', 'Keluar (OUT)'],
+      bars: source.series.map((point, index) => ({
+        label: dayLabel(point),
+        value: point.inbound_qty,
+        second: point.outbound_qty,
+        peak: index === peakIndex && point.inbound_qty + point.outbound_qty > 0,
+      })),
     },
+    isEmpty: totalQty === 0 && cards.adjust_qty === 0,
     history: {
       title: 'Aktivitas terbaru',
       meta: greetedAt,
-      items: summary.recent_transactions.slice(0, 8).map((tx) => {
+      items: source.recent.slice(0, 8).map((tx) => {
         const product = productMap.get(tx.product_id)
-        const delta = tx.type === 'OUT' ? `−${tx.qty}` : `+${tx.qty}`
+        const href = transactionHref(tx)
         return {
           title: product?.name ?? tx.code,
-          delta,
-          tone: tx.type === 'OUT' ? 'down' : 'up',
+          delta: tx.type === 'OUT' || tx.type === 'DAMAGE' ? `−${tx.qty}` : `+${tx.qty}`,
+          tone: tx.type === 'OUT' || tx.type === 'DAMAGE' ? 'down' : 'up',
           time: formatTimestamp(tx.created_at),
           amount: product?.sku ?? tx.type,
+          href: href && canOpen(href) ? href : undefined,
         }
       }),
+    },
+    lowStock: {
+      title: 'Stok menipis',
+      meta: `Stok ${LOW_STOCK_THRESHOLD} unit atau kurang`,
+      rows: source.low,
+      empty: 'Semua produk stoknya aman.',
+    },
+    topProducts: {
+      title: 'Produk terlaris',
+      meta: rankMeta(source.top.length),
+      rows: source.top,
+      empty: `Belum ada penjualan ${periodLabel.toLowerCase()}.`,
     },
   }
 }
