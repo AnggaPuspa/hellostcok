@@ -167,7 +167,11 @@ export function ReceiptPage({ kind = 'in' }: { kind?: FlowKind }) {
               Ekspor CSV
             </Button>
           }
-          primary={<Button onClick={() => navigate(`${flow.listPath}/baru`)}>{flow.newLabel}</Button>}
+          primary={
+            session?.role === 'petugas' ? (
+              <Button onClick={() => navigate(`${flow.listPath}/baru`)}>{flow.newLabel}</Button>
+            ) : undefined
+          }
         />
         <ActiveFilters filters={chips} onReset={list.reset} />
         {meta && rows.length === 0 ? (

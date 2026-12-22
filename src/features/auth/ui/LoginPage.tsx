@@ -9,7 +9,8 @@ import { TextLink } from '@/shared/ui/atoms/TextLink.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
 import { Alert } from '@/shared/ui/molecules/Alert.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
-import { getSession, login, rememberedEmail, rememberEmail } from '../model/session.ts'
+import { homePathFor } from '@/shared/ui/layout/nav.ts'
+import { getSession, login, rememberedEmail, rememberEmail, type Role } from '../model/session.ts'
 import { AuthLayout } from './AuthLayout.tsx'
 import { Logo } from './Logo.tsx'
 import { PasswordField } from './PasswordField.tsx'
@@ -18,8 +19,9 @@ export function LoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const plan = searchParams.get('plan')
-  const home = plan ? `/langganan?plan=${encodeURIComponent(plan)}` : '/dashboard'
   const toast = useToast()
+  const homeFor = (role: Role) =>
+    plan && role === 'admin' ? `/langganan?plan=${encodeURIComponent(plan)}` : homePathFor(role)
   const [email, setEmail] = useState(rememberedEmail)
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(false)
@@ -27,7 +29,8 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
   const locked = useRef(false)
 
-  if (getSession()) return <Navigate to={home} replace />
+  const existing = getSession()
+  if (existing) return <Navigate to={homeFor(existing.role)} replace />
 
   async function submit(nextEmail: string, nextPassword: string) {
     if (locked.current) return
@@ -43,7 +46,7 @@ export function LoginPage() {
       }
       if (remember) rememberEmail(nextEmail)
       toast.success('Berhasil masuk.', result.session.name)
-      navigate(home)
+      navigate(homeFor(result.session.role))
     } finally {
       locked.current = false
       setSubmitting(false)

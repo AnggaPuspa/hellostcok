@@ -53,7 +53,6 @@ export function DashboardPage() {
   const [params, setParams] = useSearchParams()
   const [dashboard, setDashboard] = useState<DashboardView | null>(null)
   const isOwner = session?.role === 'pemilik'
-  const isStaff = session?.role === 'petugas'
   const greetName = isOwner && session ? roleTitle[session.role] : (session?.name ?? '')
 
   const rawRange = params.get('periode') as PeriodRange | null
@@ -136,8 +135,8 @@ export function DashboardPage() {
             body="Angka akan muncul setelah ada penerimaan, penjualan, atau koreksi stok."
             action={
               isOwner ? undefined : (
-                <Button onClick={() => navigate(isStaff ? '/penerimaan/baru' : '/produk')}>
-                  {isStaff ? 'Catat penerimaan' : 'Lihat produk'}
+                <Button onClick={() => navigate('/produk')}>
+                  Lihat produk
                 </Button>
               )
             }

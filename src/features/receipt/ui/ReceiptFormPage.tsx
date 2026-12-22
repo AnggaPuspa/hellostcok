@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { ApiError } from '@/shared/api/client.ts'
 import { photoProblem } from '@/features/stock/model/product.form.ts'
@@ -161,6 +161,8 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
       setSaving(false)
     }
   }
+
+  if (session?.role !== 'petugas') return <Navigate to={flow.listPath} replace />
 
   return (
     <section className="dash-page">

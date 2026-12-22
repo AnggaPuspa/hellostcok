@@ -16,6 +16,7 @@ import { formatRupiah } from '@/shared/lib/format.ts'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { Heading } from '@/shared/ui/atoms/Heading.tsx'
 import { Text } from '@/shared/ui/atoms/Text.tsx'
+import { homePathFor } from '@/shared/ui/layout/nav.ts'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
@@ -66,7 +67,8 @@ function StatusCard() {
 
 export function BillingPage() {
   // Billing endpoints are admin-only; other roles have nothing to do here.
-  if (getSession()?.role !== 'admin') return <Navigate to="/dashboard" replace />
+  const role = getSession()?.role
+  if (role !== 'admin') return <Navigate to={role ? homePathFor(role) : '/login'} replace />
   return <BillingContent />
 }
 

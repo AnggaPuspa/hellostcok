@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { photoProblem } from '@/features/stock/model/product.form.ts'
 import { getStocks } from '@/features/stock/api/stock.api.ts'
@@ -97,6 +97,8 @@ export function DamageFormPage() {
       setSaving(false)
     }
   }
+
+  if (session?.role !== 'petugas') return <Navigate to="/barang-rusak" replace />
 
   return (
     <section className="dash-page">
