@@ -511,6 +511,9 @@ select.hs-input { appearance: none; }
 .product-side { display: flex; flex-direction: column; gap: 16px; }
 .product-card .hs-card-body { gap: 20px; }
 .product-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.product-sku-row { display: flex; align-items: flex-start; gap: 12px; }
+.product-sku-row .hs-field { flex: 1; min-width: 0; }
+.product-sku-auto.hs-btn { flex-shrink: 0; min-height: 44px; margin-top: 28px; }
 .product-form-actions { display: flex; justify-content: flex-end; gap: 12px; }
 .product-form-actions-start { justify-content: flex-start; }
 .product-alert {

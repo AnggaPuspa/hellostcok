@@ -1,3 +1,4 @@
+import { ApiError } from '@/shared/api/client.ts'
 import type { StockItem } from './stock.types.ts'
 
 export const skuHint = 'Harus unik. Gunakan barcode pemasok atau SKU pada label toko.'
@@ -18,6 +19,26 @@ export function isSkuTaken(sku: string, stocks: Pick<StockItem, 'id' | 'sku'>[],
 
 export function stockReadout(quantity: number, unit: string) {
   return `${quantity} ${unit.toUpperCase()} · Hanya dibaca`
+}
+
+export function optionList(values: unknown) {
+  if (!Array.isArray(values)) return []
+  return [
+    ...new Set(
+      values
+        .filter((value): value is string => typeof value === 'string')
+        .map((value) => value.trim())
+        .filter(Boolean),
+    ),
+  ].sort((a, b) => a.localeCompare(b, 'id'))
+}
+
+export function nextSkuFailure(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.status === 404) return 'SKU otomatis belum tersedia di server. Ketik SKU secara manual.'
+    if (error.message && error.message !== 'Request gagal') return error.message
+  }
+  return 'SKU otomatis gagal dibuat. Ketik SKU secara manual.'
 }
 
 export function canSaveProduct(

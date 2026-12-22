@@ -9,11 +9,21 @@ import { Card } from '@/shared/ui/molecules/Card.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
-import { createStock, getStock, getStocks, updateStock } from '../api/stock.api.ts'
+import {
+  createStock,
+  getNextProductSku,
+  getProductCategories,
+  getProductLocations,
+  getStock,
+  getStocks,
+  updateStock,
+} from '../api/stock.api.ts'
 import {
   canSaveProduct,
   duplicateSkuMessage,
   isSkuTaken,
+  nextSkuFailure,
+  optionList,
   photoMissing,
   photoProblem,
   photoRule,
@@ -22,6 +32,7 @@ import {
 } from '../model/product.form.ts'
 import type { StockItem } from '../model/stock.types.ts'
 import { ProductLabel } from './ProductLabel.tsx'
+import { SuggestField } from './SuggestField.tsx'
 
 function stamp() {
   return new Intl.DateTimeFormat('id-ID', {
@@ -43,8 +54,12 @@ export function ProductFormPage() {
   const [stocks, setStocks] = useState<StockItem[]>([])
   const [name, setName] = useState('')
   const [sku, setSku] = useState('')
+  const [skuBusy, setSkuBusy] = useState(false)
+  const [skuError, setSkuError] = useState<string | null>(null)
   const [category, setCategory] = useState('')
   const [location, setLocation] = useState('')
+  const [categoryOptions, setCategoryOptions] = useState<string[]>([])
+  const [locationOptions, setLocationOptions] = useState<string[]>([])
   const [quantity, setQuantity] = useState(0)
   const [unit, setUnit] = useState('pcs')
   const [price, setPrice] = useState(0)
@@ -97,6 +112,27 @@ export function ProductFormPage() {
     }
   }, [id])
 
+  useEffect(() => {
+    let active = true
+    getProductCategories()
+      .then((result) => {
+        if (active) setCategoryOptions(optionList(result.data))
+      })
+      .catch(() => {
+        if (active) setCategoryOptions([])
+      })
+    getProductLocations()
+      .then((result) => {
+        if (active) setLocationOptions(optionList(result.data))
+      })
+      .catch(() => {
+        if (active) setLocationOptions([])
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
   const taken = isSkuTaken(sku, stocks, id)
   const hasPhoto = Boolean(photoData)
   const saveEnabled = canSaveProduct({ name, sku, category, location }, taken, hasPhoto)
@@ -117,6 +153,24 @@ export function ProductFormPage() {
       setPhotoUploadedAt(new Date().toISOString())
     }
     reader.readAsDataURL(file)
+  }
+
+  async function fillSku() {
+    if (skuBusy) return
+    setSkuBusy(true)
+    setSkuError(null)
+    try {
+      const result = await getNextProductSku()
+      const next = result.data?.sku?.trim()
+      if (!next) throw new Error('SKU otomatis kosong.')
+      setSku(next)
+    } catch (error: unknown) {
+      const message = nextSkuFailure(error)
+      setSkuError(message)
+      toast.error('SKU otomatis gagal dibuat.', message)
+    } finally {
+      setSkuBusy(false)
+    }
   }
 
   async function save() {
@@ -156,19 +210,46 @@ export function ProductFormPage() {
       <div className="product-editor">
         <Card title={editing ? 'Ubah produk' : 'Tambah produk'} className="product-card">
           <TextField label="Nama produk" name="product-name" value={name} onChange={(event) => setName(event.target.value)} />
-          <TextField
-            label="SKU / barcode"
-            name="product-sku"
-            value={sku}
-            invalid={taken}
-            hint={skuHint}
-            onChange={(event) => setSku(event.target.value)}
-          />
+          <div className="product-sku-row">
+            <TextField
+              label="SKU / barcode"
+              name="product-sku"
+              value={sku}
+              invalid={taken}
+              hint={skuHint}
+              onChange={(event) => {
+                setSku(event.target.value)
+                if (skuError) setSkuError(null)
+              }}
+            />
+            <Button
+              variant="secondary"
+              className="product-sku-auto"
+              disabled={skuBusy}
+              aria-busy={skuBusy}
+              onClick={() => void fillSku()}
+            >
+              {skuBusy ? 'Membuat...' : 'Buat otomatis'}
+            </Button>
+          </div>
+          {skuError ? <Text className="product-missing">{skuError}</Text> : null}
           {taken ? <Text className="product-alert">{duplicateSkuMessage(sku)}</Text> : null}
           {sku.trim() && !taken ? <Pill tone="up">SKU tersedia</Pill> : null}
           <div className="product-pair">
-            <TextField label="Kategori" name="product-category" value={category} onChange={(event) => setCategory(event.target.value)} />
-            <TextField label="Lokasi" name="product-location" value={location} onChange={(event) => setLocation(event.target.value)} />
+            <SuggestField
+              label="Kategori"
+              name="product-category"
+              value={category}
+              options={categoryOptions}
+              onChange={setCategory}
+            />
+            <SuggestField
+              label="Lokasi"
+              name="product-location"
+              value={location}
+              options={locationOptions}
+              onChange={setLocation}
+            />
           </div>
           <TextField label="Stok" name="product-stock" value={stockReadout(editing ? quantity : 0, unit)} readOnly />
           <div className="product-form-actions">

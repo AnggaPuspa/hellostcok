@@ -46,3 +46,11 @@ export type StockListResponse = {
 export type StockItemResponse = {
   data: StockItem
 }
+
+export type ProductOptionListResponse = {
+  data: string[]
+}
+
+export type NextSkuResponse = {
+  data: { sku: string }
+}

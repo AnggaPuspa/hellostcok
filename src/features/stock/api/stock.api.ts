@@ -2,7 +2,15 @@ import { api } from '@/shared/api/client.ts'
 import { uploadFile } from '@/shared/api/files.api.ts'
 import { toStockHistory, toStockItem, type ApiProduct, type ApiTransaction } from '@/shared/api/mappers.ts'
 import { fetchAllPages, listAll, listPage, type ListRequest } from '@/shared/api/pagination.ts'
-import type { StockDetailResponse, StockItem, StockInput, StockItemResponse, StockListResponse } from '../model/stock.types.ts'
+import type {
+  NextSkuResponse,
+  ProductOptionListResponse,
+  StockDetailResponse,
+  StockItem,
+  StockInput,
+  StockItemResponse,
+  StockListResponse,
+} from '../model/stock.types.ts'
 
 async function productMap() {
   const products = await fetchAllPages<ApiProduct>('/products')
@@ -16,6 +24,18 @@ export async function loadProductMap() {
 export async function getStocks() {
   const products = await fetchAllPages<ApiProduct>('/products')
   return { data: products.map(toStockItem) } satisfies StockListResponse
+}
+
+export function getProductCategories() {
+  return api<ProductOptionListResponse>('/products/categories')
+}
+
+export function getProductLocations() {
+  return api<ProductOptionListResponse>('/products/locations')
+}
+
+export function getNextProductSku() {
+  return api<NextSkuResponse>('/products/next-sku')
 }
 
 export function listStocks(request: ListRequest<StockItem>, page: number, perPage: number) {
