@@ -9,10 +9,13 @@ import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
+import { FilterPopover } from '@/shared/ui/molecules/FilterPopover.tsx'
+import { ListToolbar } from '@/shared/ui/molecules/ListToolbar.tsx'
 import { ActiveFilters } from '@/shared/ui/molecules/ActiveFilters.tsx'
 import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
 import { Pagination } from '@/shared/ui/molecules/Pagination.tsx'
 import { PeriodFilter } from '@/shared/ui/molecules/PeriodFilter.tsx'
+import { periodIsValid } from '@/shared/lib/periodDraft.ts'
 import { useStaffOptions } from '@/features/auth/model/useStaffOptions.ts'
 import { csvFilename, downloadCsv } from '@/shared/lib/csv.ts'
 import { useListQuery, useSearchInput } from '@/shared/lib/useListQuery.ts'
@@ -105,32 +108,48 @@ export function OpnamePage() {
     <section className="dash-page">
       <PageHeader section="Opname" detail={`${stamp()} · ${session?.name ?? ''}`} />
       <Card title="Daftar koreksi opname">
-        <div className="product-tools">
-          <TextField
-            label="Cari"
-            name="opname-search"
-            value={search}
-            placeholder="Cari kode / nama / SKU"
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          {staffOptions.length > 0 ? (
-            <SelectField className="product-filter" label="Petugas" name="list-staff" value={staff} onChange={(event) => update({ petugas: event.target.value })}>
-              <option value="">Semua petugas</option>
-              {staffOptions.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </SelectField>
-          ) : null}
-          <Button variant="secondary" onClick={() => void exportCsv()}>
-            Ekspor CSV
-          </Button>
-          <Button onClick={() => navigate('/opname/baru')}>Koreksi baru</Button>
-        </div>
-        <div className="list-period">
-          <PeriodFilter value={list.range} from={list.from} to={list.to} onChange={(next) => update(next)} />
-        </div>
+        <ListToolbar
+          search={
+            <TextField
+              hideLabel
+              label="Cari"
+              name="opname-search"
+              value={search}
+              placeholder="Cari kode / nama / SKU"
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          }
+          filter={
+            <FilterPopover
+              values={{ petugas: staff, periode: list.periodMs ? list.range : '', from: list.from, to: list.to }}
+              count={[staff, list.periodMs ? list.range : ''].filter(Boolean).length}
+              isValid={periodIsValid}
+              onApply={(next) => update({ ...next, from: next.periode === 'custom' ? next.from : '', to: next.periode === 'custom' ? next.to : '' })}
+            >
+              {(draft, set) => (
+                <>
+                  {staffOptions.length > 0 ? (
+                    <SelectField label="Petugas" name="list-staff" value={draft.petugas} onChange={(event) => set({ petugas: event.target.value })}>
+                      <option value="">Semua petugas</option>
+                      {staffOptions.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </SelectField>
+                  ) : null}
+                  <PeriodFilter periode={draft.periode} from={draft.from} to={draft.to} onChange={(next) => set(next)} />
+                </>
+              )}
+            </FilterPopover>
+          }
+          secondary={
+            <Button variant="secondary" onClick={() => void exportCsv()}>
+              Ekspor CSV
+            </Button>
+          }
+          primary={<Button onClick={() => navigate('/opname/baru')}>Koreksi baru</Button>}
+        />
         <ActiveFilters filters={chips} onReset={list.reset} />
         <Table caption="Daftar koreksi opname">
           <TableHeader>

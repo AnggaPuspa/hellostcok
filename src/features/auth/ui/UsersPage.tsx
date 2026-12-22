@@ -17,6 +17,9 @@ import {
 import { roleTitle } from '@/shared/ui/layout/nav.ts'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { Checkbox } from '@/shared/ui/atoms/Checkbox.tsx'
+import { ActiveFilters } from '@/shared/ui/molecules/ActiveFilters.tsx'
+import { FilterPopover } from '@/shared/ui/molecules/FilterPopover.tsx'
+import { ListToolbar } from '@/shared/ui/molecules/ListToolbar.tsx'
 import { SelectField } from '@/shared/ui/atoms/SelectField.tsx'
 import { Text } from '@/shared/ui/atoms/Text.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
@@ -120,28 +123,46 @@ export function UsersPage() {
       <PageHeader section="Kelola User" detail={`${when} · ${session?.name ?? ''}`} />
 
       <Card title="Daftar user" className="product-card">
-        <div className="product-tools">
-          <TextField
-            label="Cari"
-            name="user-search"
-            value={query}
-            placeholder="Cari nama / email"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <SelectField
-            label="Filter"
-            name="user-status"
-            value={status}
-            onChange={(event) => setStatus(event.target.value as StatusFilter)}
-          >
-            {statusFilters.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </SelectField>
-          <Button onClick={() => navigate('/pengguna/tambah')}>Tambah user</Button>
-        </div>
+        <ListToolbar
+          search={
+            <TextField
+              hideLabel
+              label="Cari"
+              name="user-search"
+              value={query}
+              placeholder="Cari nama / email"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          }
+          filter={
+            <FilterPopover
+              values={{ status: status === 'all' ? '' : status }}
+              count={status === 'all' ? 0 : 1}
+              onApply={(next) => setStatus((next.status || 'all') as StatusFilter)}
+            >
+              {(draft, set) => (
+                <SelectField label="Status" name="user-status" value={draft.status || 'all'} onChange={(event) => set({ status: event.target.value === 'all' ? '' : event.target.value })}>
+                  {statusFilters.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
+            </FilterPopover>
+          }
+          primary={<Button onClick={() => navigate('/pengguna/tambah')}>Tambah user</Button>}
+        />
+        <ActiveFilters
+          filters={[
+            query.trim() ? { id: 'q', label: `Cari: ${query.trim()}`, onRemove: () => setQuery('') } : null,
+            status !== 'all' ? { id: 'status', label: `Status: ${statusFilters.find((item) => item.id === status)?.label ?? status}`, onRemove: () => setStatus('all') } : null,
+          ].filter((chip) => chip !== null)}
+          onReset={() => {
+            setQuery('')
+            setStatus('all')
+          }}
+        />
 
         <Table caption="Daftar user">
           <TableHeader>

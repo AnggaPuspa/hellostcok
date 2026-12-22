@@ -1,46 +1,32 @@
-import { useState } from 'react'
 import { periodOptions } from '@/shared/api/time-range.ts'
-import type { ListPeriod } from '@/shared/lib/useListQuery.ts'
-import { Button } from '../atoms/Button.tsx'
+import { SelectField } from '../atoms/SelectField.tsx'
 import { TextField } from '../atoms/TextField.tsx'
-import { StageTabs } from './StageTabs.tsx'
 
 type PeriodFilterProps = {
-  value: ListPeriod
+  periode: string
   from: string
   to: string
   onChange: (next: { periode?: string; from?: string; to?: string }) => void
 }
 
-const stages = [{ id: 'all', label: 'Semua' }, ...periodOptions.map((item) => ({ id: item.id, label: item.label }))]
-
-/** Remounts when the applied dates change (for example after Reset filter) so the drafts follow. */
-export function PeriodFilter(props: PeriodFilterProps) {
-  return <PeriodFields key={`${props.from}|${props.to}`} {...props} />
-}
-
-function PeriodFields({ value, from, to, onChange }: PeriodFilterProps) {
-  const [draftFrom, setDraftFrom] = useState(from)
-  const [draftTo, setDraftTo] = useState(to)
-
-  function select(next: string) {
-    if (next === 'all') onChange({ periode: undefined, from: undefined, to: undefined })
-    else if (next === 'custom') onChange({ periode: 'custom', from: draftFrom || undefined, to: draftTo || undefined })
-    else onChange({ periode: next, from: undefined, to: undefined })
-  }
-
+/** Period fields for a filter popover. The parent keeps the draft and applies it. */
+export function PeriodFilter({ periode, from, to, onChange }: PeriodFilterProps) {
   return (
-    <div className="dash-period">
-      <StageTabs value={value} onChange={select} stages={stages} />
-      {value === 'custom' ? (
-        <div className="dash-period-custom">
-          <TextField label="Dari" name="period-from" type="date" value={draftFrom} max={draftTo || undefined} onChange={(event) => setDraftFrom(event.target.value)} />
-          <TextField label="Sampai" name="period-to" type="date" value={draftTo} min={draftFrom || undefined} onChange={(event) => setDraftTo(event.target.value)} />
-          <Button disabled={!draftFrom || !draftTo || draftFrom > draftTo} onClick={() => onChange({ periode: 'custom', from: draftFrom, to: draftTo })}>
-            Terapkan
-          </Button>
+    <>
+      <SelectField label="Periode" name="filter-period" value={periode} onChange={(event) => onChange({ periode: event.target.value, ...(event.target.value === 'custom' ? {} : { from: '', to: '' }) })}>
+        <option value="">Semua periode</option>
+        {periodOptions.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.label}
+          </option>
+        ))}
+      </SelectField>
+      {periode === 'custom' ? (
+        <div className="filter-dates">
+          <TextField label="Dari" name="filter-from" type="date" value={from} max={to || undefined} onChange={(event) => onChange({ from: event.target.value })} />
+          <TextField label="Sampai" name="filter-to" type="date" value={to} min={from || undefined} onChange={(event) => onChange({ to: event.target.value })} />
         </div>
       ) : null}
-    </div>
+    </>
   )
 }

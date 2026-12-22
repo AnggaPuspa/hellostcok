@@ -12,6 +12,8 @@ import { Dialog } from '@/shared/ui/molecules/Dialog.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
+import { FilterPopover } from '@/shared/ui/molecules/FilterPopover.tsx'
+import { ListToolbar } from '@/shared/ui/molecules/ListToolbar.tsx'
 import { ActiveFilters } from '@/shared/ui/molecules/ActiveFilters.tsx'
 import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
 import { Pagination } from '@/shared/ui/molecules/Pagination.tsx'
@@ -158,45 +160,62 @@ export function ProductPage() {
       <PageHeader section="Produk" detail={`${when} · ${session?.name ?? ''}`} />
 
       <Card title="Daftar produk">
-        <div className="product-tools">
-          <TextField
-            label="Cari"
-            name="product-search"
-            value={search}
-            placeholder="Cari nama / SKU / barcode"
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <SelectField className="product-filter" label="Kategori" name="product-category" value={category} onChange={(event) => update({ kategori: event.target.value })}>
-            <option value="">Semua kategori</option>
-            {categories.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField className="product-filter" label="Lokasi" name="product-location" value={location} onChange={(event) => update({ lokasi: event.target.value })}>
-            <option value="">Semua lokasi</option>
-            {locations.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField className="product-filter" label="Urutkan" name="product-sort" value={sort} onChange={(event) => update({ urut: event.target.value })}>
-            <option value="">Nama A-Z</option>
-            {Object.entries(sortLabels)
-              .filter(([id]) => id !== 'name')
-              .map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-          </SelectField>
-          <Button variant="secondary" onClick={() => void exportCsv()}>
-            Ekspor CSV
-          </Button>
-          <Button onClick={() => navigate('/produk/tambah')}>Tambah produk</Button>
-        </div>
+        <ListToolbar
+          search={
+            <TextField
+              hideLabel
+              label="Cari"
+              name="product-search"
+              value={search}
+              placeholder="Cari nama / SKU / barcode"
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          }
+          filter={
+            <FilterPopover
+              values={{ kategori: category, lokasi: location, urut: sort }}
+              count={[category, location, sort].filter(Boolean).length}
+              onApply={(next) => update(next)}
+            >
+              {(draft, set) => (
+                <>
+                  <SelectField label="Kategori" name="product-category" value={draft.kategori} onChange={(event) => set({ kategori: event.target.value })}>
+                    <option value="">Semua kategori</option>
+                    {categories.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <SelectField label="Lokasi" name="product-location" value={draft.lokasi} onChange={(event) => set({ lokasi: event.target.value })}>
+                    <option value="">Semua lokasi</option>
+                    {locations.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <SelectField label="Urutkan" name="product-sort" value={draft.urut} onChange={(event) => set({ urut: event.target.value })}>
+                    <option value="">Nama A-Z</option>
+                    {Object.entries(sortLabels)
+                      .filter(([id]) => id !== 'name')
+                      .map(([id, label]) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      ))}
+                  </SelectField>
+                </>
+              )}
+            </FilterPopover>
+          }
+          secondary={
+            <Button variant="secondary" onClick={() => void exportCsv()}>
+              Ekspor CSV
+            </Button>
+          }
+          primary={<Button onClick={() => navigate('/produk/tambah')}>Tambah produk</Button>}
+        />
         <ActiveFilters filters={chips} onReset={list.reset} />
 
         {error ? <Text className="banner">{error}</Text> : null}

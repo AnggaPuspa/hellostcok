@@ -4,7 +4,6 @@ import { getSession } from '@/features/auth/model/session.ts'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { Chip } from '@/shared/ui/atoms/Chip.tsx'
 import { Text } from '@/shared/ui/atoms/Text.tsx'
-import { TextField } from '@/shared/ui/atoms/TextField.tsx'
 import { Pill } from '@/shared/ui/atoms/Pill.tsx'
 import { periodOptions, type PeriodRange } from '@/shared/api/time-range.ts'
 import { canAccessPath, ownerReadOnlyLabel, ownerReadOnlyNote, ownerReportAction, roleTitle } from '@/shared/ui/layout/nav.ts'
@@ -14,7 +13,7 @@ import { HistoryList } from '@/shared/ui/molecules/HistoryList.tsx'
 import { Metric } from '@/shared/ui/molecules/Metric.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { Panel } from '@/shared/ui/molecules/Panel.tsx'
-import { StageTabs } from '@/shared/ui/molecules/StageTabs.tsx'
+import { PeriodMenu } from '@/shared/ui/molecules/PeriodMenu.tsx'
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
@@ -62,23 +61,11 @@ export function DashboardPage() {
   const from = isoDay.test(params.get('from') ?? '') ? (params.get('from') as string) : ''
   const to = isoDay.test(params.get('to') ?? '') ? (params.get('to') as string) : ''
   const customReady = range !== 'custom' || (from !== '' && to !== '' && from <= to)
-  const [draftFrom, setDraftFrom] = useState(from)
-  const [draftTo, setDraftTo] = useState(to)
   const role = session?.role
   const canOpen = useMemo(() => (path: string) => (role ? canAccessPath(role, path) : false), [role])
 
-  function selectRange(next: string) {
-    const nextParams = new URLSearchParams()
-    if (next !== 'today') nextParams.set('periode', next)
-    if (next === 'custom' && draftFrom && draftTo) {
-      nextParams.set('from', draftFrom)
-      nextParams.set('to', draftTo)
-    }
-    setParams(nextParams, { replace: true })
-  }
-
-  function applyCustom() {
-    setParams({ periode: 'custom', from: draftFrom, to: draftTo }, { replace: true })
+  function selectRange(next: Exclude<PeriodRange, 'custom'>) {
+    setParams(next === 'today' ? {} : { periode: next }, { replace: true })
   }
 
   useEffect(() => {
@@ -98,26 +85,20 @@ export function DashboardPage() {
     }
   }, [range, from, to, customReady, canOpen, toast])
 
-  const periodFilter = (
-    <div className="dash-period">
-      <StageTabs value={range} onChange={selectRange} stages={periodOptions.map((item) => ({ id: item.id, label: item.label }))} />
-      {range === 'custom' ? (
-        <div className="dash-period-custom">
-          <TextField label="Dari" name="dash-from" type="date" value={draftFrom} max={draftTo || undefined} onChange={(event) => setDraftFrom(event.target.value)} />
-          <TextField label="Sampai" name="dash-to" type="date" value={draftTo} min={draftFrom || undefined} onChange={(event) => setDraftTo(event.target.value)} />
-          <Button disabled={!draftFrom || !draftTo || draftFrom > draftTo} onClick={applyCustom}>
-            Terapkan
-          </Button>
-        </div>
-      ) : null}
-    </div>
+  const periodMenu = (
+    <PeriodMenu
+      value={range}
+      from={from}
+      to={to}
+      onSelect={selectRange}
+      onCustom={(nextFrom, nextTo) => setParams({ periode: 'custom', from: nextFrom, to: nextTo }, { replace: true })}
+    />
   )
 
   if (!dashboard) {
     return (
       <section className="dash-page">
-        <PageHeader section="Dashboard" />
-        {periodFilter}
+        <PageHeader section="Dashboard" aside={periodMenu} />
         {range === 'custom' && !customReady ? <EmptyState title="Pilih tanggal awal dan akhir." body="Periode kustom butuh dua tanggal." /> : null}
       </section>
     )
@@ -129,23 +110,24 @@ export function DashboardPage() {
         section={dashboard.section}
         detail={`${dashboard.greetedAt} · selamat datang, ${greetName}`}
         aside={
-          isOwner ? (
-            <div className="dash-owner">
-              <div className="dash-owner-actions">
-                <Pill tone="up">{ownerReadOnlyLabel}</Pill>
-                <Button variant="secondary" onClick={() => navigate('/laporan')}>
-                  {ownerReportAction}
-                </Button>
+          <div className="dash-aside">
+            {periodMenu}
+            {isOwner ? (
+              <div className="dash-owner">
+                <div className="dash-owner-actions">
+                  <Pill tone="up">{ownerReadOnlyLabel}</Pill>
+                  <Button variant="secondary" onClick={() => navigate('/laporan')}>
+                    {ownerReportAction}
+                  </Button>
+                </div>
+                <Text className="dash-owner-note">{ownerReadOnlyNote}</Text>
               </div>
-              <Text className="dash-owner-note">{ownerReadOnlyNote}</Text>
-            </div>
-          ) : undefined
+            ) : null}
+          </div>
         }
       />
 
       <SubscriptionBanner />
-
-      {periodFilter}
 
       <Panel title={dashboard.summary.title} meta={dashboard.summary.meta} aside={<Chip>{dashboard.summary.chip}</Chip>}>
         {dashboard.isEmpty ? (
