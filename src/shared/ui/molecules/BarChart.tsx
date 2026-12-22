@@ -19,6 +19,9 @@ export function BarChart({ bars, average, averageLabel, rangeLabel, legend }: Ba
   const max = Math.max(1, average, ...bars.flatMap((bar) => [bar.value, bar.second ?? 0]))
   const percent = (value: number) => (value / max) * 100
   const dense = bars.length > 10
+  const step = dense ? Math.ceil(bars.length / 7) : 1
+  const showLabel = (index: number) =>
+    !dense || index === 0 || index === bars.length - 1 || (index % step === 0 && bars.length - 1 - index >= step)
 
   return (
     <>
@@ -26,7 +29,7 @@ export function BarChart({ bars, average, averageLabel, rangeLabel, legend }: Ba
         <div className="dash-avg" style={{ bottom: `calc(28px + ${percent(average)} * var(--plot) / 100)` }}>
           <Text as="span">{averageLabel}</Text>
         </div>
-        {bars.map((bar) => (
+        {bars.map((bar, index) => (
           <div key={bar.label} className="dash-col">
             <Text as="span" className={bar.peak ? 'is-peak' : undefined}>
               {bar.second === undefined ? bar.value : `${bar.value}/${bar.second}`}
@@ -37,7 +40,7 @@ export function BarChart({ bars, average, averageLabel, rangeLabel, legend }: Ba
                 <div className="dash-bar is-second" style={{ height: `calc(${percent(bar.second)} * var(--plot) / 100)` }} />
               )}
             </div>
-            <Text as="span" className={bar.peak ? 'dash-month is-peak' : 'dash-month'}>{bar.label}</Text>
+            <Text as="span" className={bar.peak ? 'dash-month is-peak' : 'dash-month'}>{showLabel(index) ? bar.label : ''}</Text>
           </div>
         ))}
       </div>

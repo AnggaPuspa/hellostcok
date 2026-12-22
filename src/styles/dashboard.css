@@ -358,8 +358,8 @@ body:has(.app-frame) {
 .dash-avg span {
   position: absolute;
   top: 0;
-  left: 0;
-  transform: translateY(-50%);
+  right: 0;
+  transform: translateY(-100%);
   padding: 2px 6px;
   border-radius: 4px;
   background: #087f6c;
@@ -411,7 +411,7 @@ body:has(.app-frame) {
 .dash-plot.is-dense .dash-col { font-size: 9px; }
 .dash-plot.is-dense .dash-col > span:first-child { display: none; }
 .dash-plot.is-dense .dash-bars { gap: 1px; }
-.dash-plot.is-dense .dash-month { writing-mode: vertical-rl; transform: rotate(180deg); }
+.dash-plot.is-dense .dash-month { display: flex; justify-content: center; width: 0; min-height: 14px; overflow: visible; white-space: nowrap; font-size: 11px; }
 
 .dash-plot-foot {
   display: flex;

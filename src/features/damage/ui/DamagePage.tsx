@@ -138,57 +138,60 @@ export function DamagePage() {
           primary={<Button onClick={() => navigate('/barang-rusak/baru')}>Catatan baru</Button>}
         />
         <ActiveFilters filters={chips} onReset={list.reset} />
-        <Table caption="Daftar barang rusak">
-          <TableHeader>
-            <TableHeaderCell className="product-check" />
-            <TableHeaderCell>Kode</TableHeaderCell>
-            <TableHeaderCell>Produk</TableHeaderCell>
-            <TableHeaderCell>Jumlah</TableHeaderCell>
-            <TableHeaderCell>Disposisi</TableHeaderCell>
-            <TableHeaderCell>Tanggal</TableHeaderCell>
-          </TableHeader>
-          <TableBody>
-            {rows.map((item) => (
-              <TableRow key={item.id} selected={item.id === selectedId}>
-                <TableCell className="product-check">
-                  <Checkbox
-                    hideLabel
-                    label={`Pilih ${item.code}`}
-                    name={`pick-${item.id}`}
-                    checked={selectedId === item.id}
-                    onChange={(event) => setSelectedId(event.target.checked ? item.id : null)}
-                  />
-                </TableCell>
-                <TableCell>{item.code}</TableCell>
-                <TableCell>{item.name}</TableCell>
-                <TableCell>
-                  {item.quantity} {item.unit.toUpperCase()}
-                </TableCell>
-                <TableCell>{item.dispositionLabel}</TableCell>
-                <TableCell>{item.at}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-          <TableFooter
-            colSpan={6}
-            start={`Menampilkan ${rows.length} dari ${meta?.total ?? 0} catatan`}
-            end={
-              <Pagination
-                page={meta?.page ?? page}
-                lastPage={meta?.last_page ?? 1}
-                perPage={perPage}
-                onPage={(next) => update({ page: next > 1 ? String(next) : undefined })}
-                onPerPage={(next) => update({ per_page: String(next) })}
-              />
-            }
-          />
-        </Table>
-        {meta && rows.length === 0 ? <EmptyState title="Data tidak ditemukan." body="Ubah atau reset filter untuk melihat data lain." /> : null}
-        <div className="product-form-actions product-form-actions-start">
-          <Button variant="secondary" disabled={!selected} onClick={() => selected && navigate(`/barang-rusak/${selected.id}`)}>
+        {meta && rows.length === 0 ? (
+  <EmptyState title="Data tidak ditemukan." body="Ubah atau reset filter untuk melihat data lain." />
+        ) : (
+          <Table caption="Daftar barang rusak">
+            <TableHeader>
+              <TableHeaderCell className="product-check" />
+              <TableHeaderCell>Kode</TableHeaderCell>
+              <TableHeaderCell>Produk</TableHeaderCell>
+              <TableHeaderCell>Jumlah</TableHeaderCell>
+              <TableHeaderCell>Disposisi</TableHeaderCell>
+              <TableHeaderCell>Tanggal</TableHeaderCell>
+            </TableHeader>
+            <TableBody>
+              {rows.map((item) => (
+                <TableRow key={item.id} selected={item.id === selectedId}>
+                  <TableCell className="product-check">
+                    <Checkbox
+                      hideLabel
+                      label={`Pilih ${item.code}`}
+                      name={`pick-${item.id}`}
+                      checked={selectedId === item.id}
+                      onChange={(event) => setSelectedId(event.target.checked ? item.id : null)}
+                    />
+                  </TableCell>
+                  <TableCell>{item.code}</TableCell>
+                  <TableCell>{item.name}</TableCell>
+                  <TableCell>
+                    {item.quantity} {item.unit.toUpperCase()}
+                  </TableCell>
+                  <TableCell>{item.dispositionLabel}</TableCell>
+                  <TableCell>{item.at}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+            <TableFooter
+              colSpan={6}
+              start={`Menampilkan ${rows.length} dari ${meta?.total ?? 0} catatan`}
+              end={
+                <Pagination
+                  page={meta?.page ?? page}
+                  lastPage={meta?.last_page ?? 1}
+                  onPage={(next) => update({ page: next > 1 ? String(next) : undefined })}
+                />
+              }
+            />
+          </Table>
+        )}
+        {selected ? (
+          <div className="product-form-actions product-form-actions-start">
+          <Button variant="secondary" onClick={() => selected && navigate(`/barang-rusak/${selected.id}`)}>
             Lihat detail
           </Button>
-        </div>
+          </div>
+        ) : null}
       </Card>
     </section>
   )

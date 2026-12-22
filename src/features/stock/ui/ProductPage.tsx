@@ -220,68 +220,73 @@ export function ProductPage() {
 
         {error ? <Text className="banner">{error}</Text> : null}
 
-        <Table caption="Daftar produk">
-          <TableHeader>
-            <TableHeaderCell className="product-check" />
-            <TableHeaderCell>Nama</TableHeaderCell>
-            <TableHeaderCell>Foto</TableHeaderCell>
-            <TableHeaderCell>SKU/barcode</TableHeaderCell>
-            <TableHeaderCell>Kategori</TableHeaderCell>
-            <TableHeaderCell>Lokasi</TableHeaderCell>
-            <TableHeaderCell>Stok</TableHeaderCell>
-          </TableHeader>
-          <TableBody>
-            {stocks.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell className="product-check">
-                  <Checkbox
-                    hideLabel
-                    label={`Pilih ${item.name}`}
-                    name={`pick-${item.id}`}
-                    checked={selectedId === item.id}
-                    onChange={(event) => setSelectedId(event.target.checked ? item.id : null)}
-                  />
-                </TableCell>
-                <TableCell>{item.name}</TableCell>
-                <TableCell>
-                  {item.photoData ? <img className="product-photo" src={item.photoData} alt="" width={48} height={48} /> : null}
-                </TableCell>
-                <TableCell>{item.sku}</TableCell>
-                <TableCell>{item.category}</TableCell>
-                <TableCell>{item.location}</TableCell>
-                <TableCell>{stockLabel(item)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-          <TableFooter
-            colSpan={7}
-            start={`Menampilkan ${stocks.length} dari ${meta?.total ?? 0} produk`}
-            end={
-              <Pagination
-                page={meta?.page ?? page}
-                lastPage={meta?.last_page ?? 1}
-                perPage={perPage}
-                onPage={(next) => update({ page: next > 1 ? String(next) : undefined })}
-                onPerPage={(next) => update({ per_page: String(next) })}
-              />
-            }
-          />
-        </Table>
-        {meta && stocks.length === 0 ? <EmptyState title="Produk tidak ditemukan." body="Ubah atau reset filter untuk melihat produk lain." /> : null}
+        {meta && stocks.length === 0 ? (
+  <EmptyState title="Produk tidak ditemukan." body="Ubah atau reset filter untuk melihat produk lain." />
+        ) : (
+          <Table caption="Daftar produk">
+            <TableHeader>
+              <TableHeaderCell className="product-check" />
+              <TableHeaderCell>Nama</TableHeaderCell>
+              <TableHeaderCell>Foto</TableHeaderCell>
+              <TableHeaderCell>SKU/barcode</TableHeaderCell>
+              <TableHeaderCell>Kategori</TableHeaderCell>
+              <TableHeaderCell>Lokasi</TableHeaderCell>
+              <TableHeaderCell>Stok</TableHeaderCell>
+            </TableHeader>
+            <TableBody>
+              {stocks.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell className="product-check">
+                    <Checkbox
+                      hideLabel
+                      label={`Pilih ${item.name}`}
+                      name={`pick-${item.id}`}
+                      checked={selectedId === item.id}
+                      onChange={(event) => setSelectedId(event.target.checked ? item.id : null)}
+                    />
+                  </TableCell>
+                  <TableCell>{item.name}</TableCell>
+                  <TableCell>
+                    {item.photoData ? <img className="product-photo" src={item.photoData} alt="" width={48} height={48} /> : null}
+                  </TableCell>
+                  <TableCell>{item.sku}</TableCell>
+                  <TableCell>{item.category}</TableCell>
+                  <TableCell>{item.location}</TableCell>
+                  <TableCell>{stockLabel(item)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+            <TableFooter
+              colSpan={7}
+              start={`Menampilkan ${stocks.length} dari ${meta?.total ?? 0} produk`}
+              end={
+                <Pagination
+                  page={meta?.page ?? page}
+                  lastPage={meta?.last_page ?? 1}
+                  onPage={(next) => update({ page: next > 1 ? String(next) : undefined })}
+                />
+              }
+            />
+          </Table>
+        )}
 
         <div className="product-actions">
           <Text>
             Total stok: {total} {unit}
           </Text>
-          <Button variant="secondary" disabled={!selected} onClick={() => selected && navigate(`/produk/${selected.id}`)}>
-            Lihat detail
-          </Button>
-          <Button variant="secondary" disabled={!selected} onClick={() => selected && navigate(`/produk/${selected.id}/ubah`)}>
-            Ubah
-          </Button>
-          <Button className={selected && selected.quantity > 0 ? 'is-quiet' : undefined} variant="secondary" disabled={!selected} onClick={askDelete}>
-            Hapus
-          </Button>
+          {selected ? (
+            <>
+              <Button variant="secondary" onClick={() => selected && navigate(`/produk/${selected.id}`)}>
+                Lihat detail
+              </Button>
+              <Button variant="secondary" onClick={() => selected && navigate(`/produk/${selected.id}/ubah`)}>
+                Ubah
+              </Button>
+              <Button className={selected && selected.quantity > 0 ? 'is-quiet' : undefined} variant="secondary" onClick={askDelete}>
+                Hapus
+              </Button>
+            </>
+          ) : null}
         </div>
       </Card>
 
