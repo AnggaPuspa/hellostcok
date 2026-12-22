@@ -52,6 +52,7 @@ export function DashboardPage() {
   const toast = useToast()
   const [params, setParams] = useSearchParams()
   const [dashboard, setDashboard] = useState<DashboardView | null>(null)
+  const [loading, setLoading] = useState(true)
   const isOwner = session?.role === 'pemilik'
   const isStaff = session?.role === 'petugas'
   const greetName = isOwner && session ? roleTitle[session.role] : (session?.name ?? '')
@@ -73,11 +74,14 @@ export function DashboardPage() {
     let active = true
     getDashboard({ range, from, to }, canOpen)
       .then((data) => {
-        if (active) setDashboard(data)
+        if (!active) return
+        setDashboard(data)
+        setLoading(false)
       })
       .catch((error: unknown) => {
         if (!active) return
         setDashboard(null)
+        setLoading(false)
         toast.error('Dashboard gagal dimuat.', failureText(error, 'Server tidak menjawab.'))
       })
     return () => {
@@ -99,7 +103,13 @@ export function DashboardPage() {
     return (
       <section className="dash-page">
         <PageHeader section="Dashboard" aside={periodMenu} />
-        {range === 'custom' && !customReady ? <EmptyState title="Pilih tanggal awal dan akhir." body="Periode kustom butuh dua tanggal." /> : null}
+        {range === 'custom' && !customReady ? (
+          <EmptyState title="Pilih tanggal awal dan akhir." body="Periode kustom butuh dua tanggal." />
+        ) : loading ? (
+          <Text className="product-block">Memuat dashboard…</Text>
+        ) : (
+          <EmptyState title="Dashboard gagal dimuat." body="Coba lagi beberapa saat lagi." />
+        )}
       </section>
     )
   }

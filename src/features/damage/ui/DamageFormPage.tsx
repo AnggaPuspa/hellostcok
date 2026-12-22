@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { photoProblem } from '@/features/stock/model/product.form.ts'
 import { getStocks } from '@/features/stock/api/stock.api.ts'
@@ -40,6 +40,7 @@ export function DamageFormPage() {
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [disposition, setDisposition] = useState(dispositions[0])
   const [saving, setSaving] = useState(false)
+  const savingLock = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -63,6 +64,8 @@ export function DamageFormPage() {
   const ready = Boolean(product && copies && note.trim() && photoFile && disposition)
   const tooMany = disposition === 'Musnah' && product !== null && copies > product.quantity
 
+  if (session?.role !== 'petugas') return <Navigate to="/barang-rusak" replace />
+
   function choosePhoto(file: File | undefined) {
     if (!file) return
     const problem = photoProblem(file)
@@ -75,10 +78,12 @@ export function DamageFormPage() {
   }
 
   async function save() {
+    if (savingLock.current) return
     if (!product || !ready || tooMany) {
       toast.error('Catatan belum lengkap.', draftNotice)
       return
     }
+    savingLock.current = true
     setSaving(true)
     try {
       const created = await createDamage({
@@ -94,6 +99,7 @@ export function DamageFormPage() {
     } catch (error: unknown) {
       toast.error('Catatan kerusakan gagal disimpan.', failureText(error, 'Stok tidak berubah.'))
     } finally {
+      savingLock.current = false
       setSaving(false)
     }
   }
@@ -153,8 +159,8 @@ export function DamageFormPage() {
           <Button variant="secondary" onClick={() => navigate(fromReceipt ? '/penerimaan/baru' : '/barang-rusak')}>
             Batal
           </Button>
-          <Button disabled={!ready || tooMany || saving} onClick={() => void save()}>
-            Simpan catatan kerusakan
+          <Button disabled={!ready || tooMany || saving} aria-busy={saving} onClick={() => void save()}>
+            {saving ? 'Menyimpan…' : 'Simpan catatan kerusakan'}
           </Button>
         </div>
         <input id="damage-file" className="sr-only" type="file" accept="image/jpeg,image/png" onChange={(event) => choosePhoto(event.target.files?.[0])} />

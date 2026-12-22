@@ -1,7 +1,7 @@
 import { ApiError, api } from '@/shared/api/client.ts'
 import { fetchAllPages } from '@/shared/api/pagination.ts'
 import { sessionFromAuth, type AuthTokenPayload } from '@/shared/api/mappers.ts'
-import { clearAccessToken, setAccessToken } from '@/shared/api/token.ts'
+import { clearAccessToken, getAccessToken, setAccessToken } from '@/shared/api/token.ts'
 
 export type Role = 'admin' | 'pemilik' | 'petugas'
 
@@ -20,11 +20,6 @@ export type AccountView = Session & {
 export type CreatedAccount = {
   account: AccountView
   password: string
-}
-
-export type DemoAccount = {
-  role: Role
-  name: string
 }
 
 export const logoutEvent = 'hello-stock-logout'
@@ -51,14 +46,18 @@ export function getSession() {
   return JSON.parse(raw) as Session
 }
 
+export function clearLocalSession() {
+  clearAccessToken()
+  localStorage.removeItem(sessionKey)
+  window.dispatchEvent(new Event(logoutEvent))
+}
+
 export function logout() {
   const token = localStorage.getItem('hello-stock-token')
   if (token) {
     void api('/auth/logout', { method: 'POST' }).catch(() => null)
   }
-  clearAccessToken()
-  localStorage.removeItem(sessionKey)
-  window.dispatchEvent(new Event(logoutEvent))
+  clearLocalSession()
 }
 
 export function rememberedEmail() {
@@ -70,20 +69,55 @@ export function rememberEmail(email: string) {
 }
 
 export async function login(email: string, password: string) {
-  try {
-    const result = await api<AuthTokenPayload>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    })
-    setAccessToken(result.token)
-    return saveSession(sessionFromAuth(result))
-  } catch {
-    return null
+  const result = await api<AuthTokenPayload>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  })
+  setAccessToken(result.token)
+  return saveSession(sessionFromAuth(result))
+}
+
+export async function forgotPassword(email: string) {
+  return api<{ data: { accepted: boolean } }>('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
+export async function resetPassword(token: string, password: string) {
+  return api<{ data: { reset: boolean } }>('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, password }),
+  })
+}
+
+type MePayload = {
+  data: {
+    user: {
+      name: string
+      email: string
+      role: Role
+    }
   }
 }
 
-export async function loginAs(_role: Role) {
-  return null
+/** Rebuild the stored session from GET /auth/me when only the token survived a refresh. */
+export async function restoreSession() {
+  if (!getAccessToken()) return null
+  try {
+    const result = await api<MePayload>('/auth/me')
+    return saveSession({
+      name: result.data.user.name,
+      email: result.data.user.email,
+      role: result.data.user.role,
+    })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      clearAccessToken()
+      localStorage.removeItem(sessionKey)
+    }
+    return null
+  }
 }
 
 export type RegisterResult = { ok: true } | { ok: false; message: string; field: 'email' | null }
@@ -134,10 +168,6 @@ async function submitRegister(input: {
     }
     return { ok: false, message: 'Server sedang bermasalah. Coba lagi sebentar lagi.', field: null }
   }
-}
-
-export function getDemos() {
-  return Promise.resolve<DemoAccount[]>([])
 }
 
 function toAccountView(user: UserItem): AccountView {

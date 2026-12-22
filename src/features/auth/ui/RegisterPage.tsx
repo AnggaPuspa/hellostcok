@@ -8,7 +8,8 @@ import { TextLink } from '@/shared/ui/atoms/TextLink.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
 import { Alert } from '@/shared/ui/molecules/Alert.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
-import { getSession, register } from '../model/session.ts'
+import { homePathFor } from '@/shared/ui/layout/nav.ts'
+import { getSession, register, type Role } from '../model/session.ts'
 import { AuthLayout } from './AuthLayout.tsx'
 import { Logo } from './Logo.tsx'
 import { PasswordField } from './PasswordField.tsx'
@@ -30,7 +31,13 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false)
   const locked = useRef(false)
 
-  if (getSession()) return <Navigate to={plan ? `/langganan${planQuery}` : '/dashboard'} replace />
+  function destinationFor(role: Role) {
+    if (plan && role === 'admin') return `/langganan${planQuery}`
+    return homePathFor(role)
+  }
+
+  const current = getSession()
+  if (current) return <Navigate to={destinationFor(current.role)} replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -56,7 +63,7 @@ export function RegisterPage() {
       return
     }
     toast.success('Akun berhasil dibuat.', name)
-    navigate(plan ? `/langganan${planQuery}` : '/dashboard')
+    navigate(destinationFor(getSession()?.role ?? 'admin'))
   }
 
   return (

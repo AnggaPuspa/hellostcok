@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useRef, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { ApiError } from '@/shared/api/client.ts'
 import { photoProblem } from '@/features/stock/model/product.form.ts'
@@ -55,6 +55,7 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
   const [photoName, setPhotoName] = useState<string | null>(null)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
+  const savingLock = useRef(false)
   const [saved, setSaved] = useState<SavedReceipt | null>(null)
 
   const copies = incomingCount(quantity)
@@ -100,6 +101,8 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
 
   const tooMany = flow.kind === 'out' && product !== null && copies > product.quantity
 
+  if (session?.role !== 'petugas') return <Navigate to={flow.listPath} replace />
+
   function continuePhoto() {
     if (!copies) {
       toast.error('Jumlah tidak valid.', 'Isi jumlah dengan angka 1 atau lebih.')
@@ -125,6 +128,7 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
   }
 
   async function save() {
+    if (savingLock.current) return
     if (!product || !copies) {
       toast.error(`${flow.section} belum lengkap.`, 'Periksa jumlah dan produk.')
       return
@@ -137,6 +141,7 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
       toast.error('Foto QC belum ada.', flow.photoMissing)
       return
     }
+    savingLock.current = true
     setSaving(true)
     try {
       const before = product.quantity
@@ -158,6 +163,7 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
     } catch (error: unknown) {
       toast.error(flow.saveError, failureText(error, 'Stok tidak berubah.'))
     } finally {
+      savingLock.current = false
       setSaving(false)
     }
   }
@@ -327,8 +333,8 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
               <Button variant="secondary" onClick={() => setStage('data')}>
                 Kembali
               </Button>
-              <Button disabled={saving || !photoFile} onClick={() => void save()}>
-                {flow.saveLabel}
+              <Button disabled={saving || !photoFile} aria-busy={saving} onClick={() => void save()}>
+                {saving ? 'Menyimpan…' : flow.saveLabel}
               </Button>
             </div>
           </>

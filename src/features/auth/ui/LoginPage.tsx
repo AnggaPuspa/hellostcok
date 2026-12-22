@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import arrow from '@/assets/auth/arrow-right.svg'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
@@ -9,7 +9,9 @@ import { TextLink } from '@/shared/ui/atoms/TextLink.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
 import { Alert } from '@/shared/ui/molecules/Alert.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
-import { getDemos, getSession, login, loginAs, rememberedEmail, rememberEmail, type DemoAccount } from '../model/session.ts'
+import { homePathFor } from '@/shared/ui/layout/nav.ts'
+import { loginError, type AuthErrorView } from '../model/auth.form.ts'
+import { getSession, login, rememberedEmail, rememberEmail, type Role } from '../model/session.ts'
 import { AuthLayout } from './AuthLayout.tsx'
 import { Logo } from './Logo.tsx'
 import { PasswordField } from './PasswordField.tsx'
@@ -18,58 +20,41 @@ export function LoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const plan = searchParams.get('plan')
-  const home = plan ? `/langganan?plan=${encodeURIComponent(plan)}` : '/dashboard'
   const toast = useToast()
   const [email, setEmail] = useState(rememberedEmail)
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(false)
-  const [error, setError] = useState(false)
-  const [demos, setDemos] = useState<DemoAccount[]>([])
+  const [error, setError] = useState<AuthErrorView | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const submitLock = useRef(false)
 
-  useEffect(() => {
-    let active = true
-    getDemos()
-      .then((list) => {
-        if (active) setDemos(list)
-      })
-      .catch(() => {
-        if (!active) return
-        setDemos([])
-        toast.error('Daftar akun demo tidak tersedia.', 'Gunakan email dan kata sandi yang terdaftar di toko.')
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  if (getSession()) return <Navigate to={home} replace />
-
-  async function submit(nextEmail: string, nextPassword: string) {
-    const session = await login(nextEmail, nextPassword)
-    if (!session) {
-      setError(true)
-      toast.error('Email atau kata sandi tidak cocok.', 'Coba lagi atau hubungi admin toko.')
-      return
-    }
-    if (remember) rememberEmail(nextEmail)
-    toast.success('Berhasil masuk.', session.name)
-    navigate(home)
+  function destinationFor(role: Role) {
+    if (plan && role === 'admin') return `/langganan?plan=${encodeURIComponent(plan)}`
+    return homePathFor(role)
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const current = getSession()
+  if (current) return <Navigate to={destinationFor(current.role)} replace />
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    submit(email, password)
-  }
-
-  async function enterAs(account: DemoAccount) {
-    setError(false)
-    const session = await loginAs(account.role)
-    if (!session) {
-      setError(true)
-      toast.error('Masuk sebagai akun itu gagal.', 'Akun nonaktif atau server tidak menjawab.')
-      return
+    if (submitLock.current) return
+    submitLock.current = true
+    setError(null)
+    setSubmitting(true)
+    try {
+      const session = await login(email, password)
+      if (remember) rememberEmail(email)
+      toast.success('Berhasil masuk.', session.name)
+      navigate(destinationFor(session.role))
+    } catch (err: unknown) {
+      const failure = loginError(err)
+      setError(failure)
+      toast.error(failure.title, failure.body)
+    } finally {
+      submitLock.current = false
+      setSubmitting(false)
     }
-    navigate(home)
   }
 
   return (
@@ -82,7 +67,7 @@ export function LoginPage() {
         </div>
       </div>
       <form className="auth-form" onSubmit={handleSubmit}>
-        {error ? <Alert title="Email atau kata sandi tidak cocok.">Coba lagi atau hubungi admin toko.</Alert> : null}
+        {error ? <Alert title={error.title}>{error.body}</Alert> : null}
         <TextField
           size="lg"
           label="Email"
@@ -95,22 +80,15 @@ export function LoginPage() {
           required
         />
         <PasswordField label="Kata sandi" name="password" autoComplete="current-password" value={password} onChange={setPassword} />
+        <Text className="auth-forgot">
+          <TextLink to="/lupa-password">Lupa kata sandi?</TextLink>
+        </Text>
         <Checkbox size="lg" label="Ingat saya" name="remember" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
-        <Button type="submit" size="lg" block>
-          Masuk
-          <img src={arrow} alt="" width="21.5238" height="21.5238" />
+        <Button type="submit" size="lg" block disabled={submitting} aria-busy={submitting}>
+          {submitting ? 'Masuk…' : 'Masuk'}
+          {submitting ? null : <img src={arrow} alt="" width="21.5238" height="21.5238" />}
         </Button>
       </form>
-      <div className="auth-demos">
-        <Text>Masuk Sebagai</Text>
-        <div>
-          {demos.map((account) => (
-            <Button key={account.role} variant="soft" onClick={() => void enterAs(account)}>
-              {account.name}
-            </Button>
-          ))}
-        </div>
-      </div>
       <Text className="auth-helper">Hubungi admin toko jika tidak memiliki akses.</Text>
       <Text className="auth-switch">
         Belum punya akun? <TextLink to="/register">Daftar</TextLink>

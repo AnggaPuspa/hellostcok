@@ -50,6 +50,7 @@ export function ProductPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<ProductDialog | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
 
   const request = useMemo(
     () => ({ query: { q: q.trim() || undefined, category: category || undefined, location: location || undefined, sort: sort || undefined } }),
@@ -64,11 +65,13 @@ export function ProductPage() {
         setStocks(result.data)
         setMeta(result.meta)
         setError(null)
+        setLoading(false)
       })
       .catch((err: unknown) => {
         if (!active) return
         const message = failureText(err, 'Stok tidak bisa dimuat.')
         setError(message)
+        setLoading(false)
         toast.error('Daftar produk gagal dimuat.', message)
       })
     return () => {
@@ -220,7 +223,9 @@ export function ProductPage() {
 
         {error ? <Text className="banner">{error}</Text> : null}
 
-        {meta && stocks.length === 0 ? (
+        {loading ? (
+          <Text className="product-block">Memuat produk…</Text>
+        ) : meta && stocks.length === 0 ? (
   <EmptyState title="Produk tidak ditemukan." body="Ubah atau reset filter untuk melihat produk lain." />
         ) : (
           <Table caption="Daftar produk">
@@ -270,6 +275,7 @@ export function ProductPage() {
           </Table>
         )}
 
+        {loading ? null : (
         <div className="product-actions">
           <Text>
             Total stok: {total} {unit}
@@ -288,6 +294,7 @@ export function ProductPage() {
             </>
           ) : null}
         </div>
+        )}
       </Card>
 
       {dialog?.kind === 'blocked' ? (

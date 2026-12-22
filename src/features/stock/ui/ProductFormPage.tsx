@@ -54,6 +54,8 @@ export function ProductFormPage() {
   const [photoUploadedAt, setPhotoUploadedAt] = useState<string | null>(null)
   const [fileRejected, setFileRejected] = useState(false)
   const [ready, setReady] = useState(!editing)
+  const [saving, setSaving] = useState(false)
+  const savingLock = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -120,6 +122,8 @@ export function ProductFormPage() {
   }
 
   async function save() {
+    if (savingLock.current) return
+    savingLock.current = true
     const body = {
       sku: sku.trim(),
       name: name.trim(),
@@ -133,6 +137,7 @@ export function ProductFormPage() {
       photoUploadedAt,
       ...(photoFile ? { photoFile } : {}),
     }
+    setSaving(true)
     try {
       if (id) {
         await updateStock(id, body)
@@ -145,6 +150,9 @@ export function ProductFormPage() {
       navigate(`/produk/${created.data.id}`)
     } catch (error: unknown) {
       toast.error(editing ? 'Perubahan gagal disimpan.' : 'Produk gagal disimpan.', failureText(error, 'Periksa isian, lalu coba lagi.'))
+    } finally {
+      savingLock.current = false
+      setSaving(false)
     }
   }
 
@@ -175,8 +183,8 @@ export function ProductFormPage() {
             <Button variant="secondary" onClick={() => navigate(id ? `/produk/${id}` : '/produk')}>
               Batal
             </Button>
-            <Button disabled={!saveEnabled} onClick={() => void save()}>
-              {editing ? 'Simpan perubahan' : 'Simpan produk'}
+            <Button disabled={!saveEnabled || saving} aria-busy={saving} onClick={() => void save()}>
+              {saving ? 'Menyimpan…' : editing ? 'Simpan perubahan' : 'Simpan produk'}
             </Button>
           </div>
         </Card>

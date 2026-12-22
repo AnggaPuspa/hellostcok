@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { getStocks } from '@/features/stock/api/stock.api.ts'
@@ -55,6 +55,7 @@ export function OpnameFormPage() {
   const [reason, setReason] = useState('')
   const [triedContinue, setTriedContinue] = useState(false)
   const [saving, setSaving] = useState(false)
+  const savingLock = useRef(false)
   const [saved, setSaved] = useState<Opname | null>(null)
   const [photoName, setPhotoName] = useState<string | null>(null)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
@@ -139,6 +140,7 @@ export function OpnameFormPage() {
   }
 
   async function save() {
+    if (savingLock.current) return
     if (!product || count === null || !reasonReady) {
       toast.error('Koreksi belum lengkap.', reasonRequired)
       return
@@ -147,6 +149,7 @@ export function OpnameFormPage() {
       toast.error('Foto bukti belum ada.', 'Unggah foto sebelum konfirmasi koreksi.')
       return
     }
+    savingLock.current = true
     setSaving(true)
     try {
       const created = await createOpname({
@@ -160,6 +163,7 @@ export function OpnameFormPage() {
     } catch (error: unknown) {
       toast.error('Koreksi gagal disimpan.', failureText(error, 'Stok tidak berubah.'))
     } finally {
+      savingLock.current = false
       setSaving(false)
     }
   }
@@ -349,8 +353,8 @@ export function OpnameFormPage() {
                       Lanjut ke konfirmasi
                     </Button>
                   ) : (
-                    <Button disabled={saving || !photoFile} onClick={() => void save()}>
-                      Konfirmasi koreksi
+                    <Button disabled={saving || !photoFile} aria-busy={saving} onClick={() => void save()}>
+                      {saving ? 'Menyimpan…' : 'Konfirmasi koreksi'}
                     </Button>
                   )}
                 </div>

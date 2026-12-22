@@ -44,16 +44,20 @@ export function UsersPage() {
   const [status, setStatus] = useState<StatusFilter>('all')
   const [selectedEmail, setSelectedEmail] = useState<string | null>(null)
   const [dialog, setDialog] = useState<UserDialog | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let active = true
     listAccounts()
       .then((list) => {
-        if (active) setAccounts(list)
+        if (!active) return
+        setAccounts(list)
+        setLoading(false)
       })
       .catch((error: unknown) => {
         if (!active) return
         setAccounts([])
+        setLoading(false)
         toast.error('Daftar pengguna gagal dimuat.', failureText(error, 'Fake server tidak menjawab.'))
       })
     return () => {
@@ -164,6 +168,9 @@ export function UsersPage() {
           }}
         />
 
+        {loading ? (
+          <Text className="product-block">Memuat pengguna…</Text>
+        ) : (
         <Table caption="Daftar user">
           <TableHeader>
             <TableHeaderCell className="product-check" />
@@ -206,6 +213,7 @@ export function UsersPage() {
             end={`${visible.length === 0 ? 0 : 1} dari 1`}
           />
         </Table>
+        )}
 
         {selected && selectedMine ? (
           <div className="user-self-actions">

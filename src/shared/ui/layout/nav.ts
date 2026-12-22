@@ -28,16 +28,26 @@ type NavItem = {
 }
 
 export const navItems: NavItem[] = [
-  { to: '/dashboard', label: 'Dashboard', icon: dashboard, width: 24, height: 24, end: true, roles: ['admin', 'pemilik', 'petugas'] },
-  { to: '/produk', label: 'Produk', icon: produk, width: 20, height: 18.25, end: false, roles: ['admin', 'petugas'] },
+  { to: '/dashboard', label: 'Dashboard', icon: dashboard, width: 24, height: 24, end: true, roles: ['admin', 'pemilik'] },
+  { to: '/produk', label: 'Produk', icon: produk, width: 20, height: 18.25, end: false, roles: ['admin'] },
   { to: '/penerimaan', label: 'Penerimaan', icon: penerimaan, width: 21.1701, height: 22.06, end: false, roles: ['admin', 'petugas'] },
   { to: '/penjualan', label: 'Penjualan', icon: penjualan, width: 22.947, height: 21.4375, end: false, roles: ['admin', 'petugas'] },
   { to: '/barang-rusak', label: 'Barang Rusak', icon: rusak, width: 24, height: 24, end: false, roles: ['admin', 'petugas'] },
-  { to: '/opname', label: 'Opname', icon: opname, width: 18.48, height: 22.06, end: false, roles: ['admin', 'petugas'] },
-  { to: '/laporan', label: 'Laporan', icon: laporan, width: 19.98, height: 20.2, end: false, roles: ['admin', 'pemilik', 'petugas'] },
+  { to: '/opname', label: 'Opname', icon: opname, width: 18.48, height: 22.06, end: false, roles: ['admin'] },
+  { to: '/laporan', label: 'Laporan', icon: laporan, width: 19.98, height: 20.2, end: false, roles: ['admin', 'pemilik'] },
   { to: '/langganan', label: 'Langganan', icon: penjualan, width: 22.947, height: 21.4375, end: false, roles: ['admin'] },
   { to: '/pengguna', label: 'Pengguna', icon: pengguna, width: 24, height: 24, end: false, roles: ['admin'] },
 ]
+
+const roleHome: Record<Role, string> = {
+  admin: '/dashboard',
+  pemilik: '/dashboard',
+  petugas: '/penerimaan',
+}
+
+export function homePathFor(role: Role) {
+  return roleHome[role] ?? '/dashboard'
+}
 
 export function navFor(role: Role) {
   return navItems.filter((item) => item.roles.includes(role))

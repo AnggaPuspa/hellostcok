@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createAccount, getSession, type Role } from '../model/session.ts'
 import { createNotice, roles } from '../model/users.form.ts'
@@ -20,6 +20,7 @@ export function UserFormPage() {
   const [role, setRole] = useState<Role>('petugas')
   const [active, setActive] = useState(true)
   const [busy, setBusy] = useState(false)
+  const busyLock = useRef(false)
 
   const when = new Intl.DateTimeFormat('id-ID', {
     day: 'numeric',
@@ -30,6 +31,8 @@ export function UserFormPage() {
   }).format(new Date())
 
   async function submit() {
+    if (busyLock.current) return
+    busyLock.current = true
     setBusy(true)
     try {
       const result = await createAccount({ name, email, role, active })
@@ -41,6 +44,7 @@ export function UserFormPage() {
     } catch (error: unknown) {
       toast.error('User gagal dibuat.', failureText(error, 'Periksa nama dan email.'))
     } finally {
+      busyLock.current = false
       setBusy(false)
     }
   }
@@ -80,8 +84,8 @@ export function UserFormPage() {
           <Button variant="secondary" onClick={() => navigate('/pengguna')}>
             Batal
           </Button>
-          <Button disabled={busy || !name.trim() || !email.trim()} onClick={() => void submit()}>
-            Tambah user
+          <Button disabled={busy || !name.trim() || !email.trim()} aria-busy={busy} onClick={() => void submit()}>
+            {busy ? 'Menyimpan…' : 'Tambah user'}
           </Button>
         </div>
       </Card>

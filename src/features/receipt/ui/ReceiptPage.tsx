@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { Checkbox } from '@/shared/ui/atoms/Checkbox.tsx'
 import { SelectField } from '@/shared/ui/atoms/SelectField.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
+import { Text } from '@/shared/ui/atoms/Text.tsx'
 import { Card } from '@/shared/ui/molecules/Card.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
@@ -51,6 +52,7 @@ export function ReceiptPage({ kind = 'in' }: { kind?: FlowKind }) {
   const [search, setSearch] = useSearchInput(q, useCallback((next: string) => update({ q: next }), [update]))
   const [rows, setRows] = useState<Receipt[]>([])
   const [meta, setMeta] = useState<PageMeta | null>(null)
+  const [loading, setLoading] = useState(true)
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const request = useMemo(() => {
@@ -77,9 +79,11 @@ export function ReceiptPage({ kind = 'in' }: { kind?: FlowKind }) {
         if (!active) return
         setRows(result.data)
         setMeta(result.meta)
+        setLoading(false)
       })
       .catch((error: unknown) => {
         if (!active) return
+        setLoading(false)
         toast.error(flow.loadError, failureText(error, 'Server tidak menjawab.'))
       })
     return () => {
@@ -167,10 +171,12 @@ export function ReceiptPage({ kind = 'in' }: { kind?: FlowKind }) {
               Ekspor CSV
             </Button>
           }
-          primary={<Button onClick={() => navigate(`${flow.listPath}/baru`)}>{flow.newLabel}</Button>}
+          primary={session?.role === 'petugas' ? <Button onClick={() => navigate(`${flow.listPath}/baru`)}>{flow.newLabel}</Button> : undefined}
         />
         <ActiveFilters filters={chips} onReset={list.reset} />
-        {meta && rows.length === 0 ? (
+        {loading ? (
+          <Text className="product-block">Memuat transaksi…</Text>
+        ) : meta && rows.length === 0 ? (
   <EmptyState title="Data tidak ditemukan." body="Ubah atau reset filter untuk melihat data lain." />
         ) : (
           <Table caption={flow.listTitle}>

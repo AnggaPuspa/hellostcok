@@ -4,6 +4,7 @@ import { getSession } from '@/features/auth/model/session.ts'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { Checkbox } from '@/shared/ui/atoms/Checkbox.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
+import { Text } from '@/shared/ui/atoms/Text.tsx'
 import { Card } from '@/shared/ui/molecules/Card.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
@@ -48,6 +49,7 @@ export function OpnamePage() {
   const [search, setSearch] = useSearchInput(q, useCallback((next: string) => update({ q: next }), [update]))
   const [rows, setRows] = useState<Opname[]>([])
   const [meta, setMeta] = useState<PageMeta | null>(null)
+  const [loading, setLoading] = useState(true)
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const request = useMemo(() => {
@@ -72,9 +74,11 @@ export function OpnamePage() {
         if (!active) return
         setRows(result.data)
         setMeta(result.meta)
+        setLoading(false)
       })
       .catch((error: unknown) => {
         if (!active) return
+        setLoading(false)
         toast.error('Daftar opname gagal dimuat.', failureText(error, 'Server tidak menjawab.'))
       })
     return () => {
@@ -151,7 +155,9 @@ export function OpnamePage() {
           primary={<Button onClick={() => navigate('/opname/baru')}>Koreksi baru</Button>}
         />
         <ActiveFilters filters={chips} onReset={list.reset} />
-        {meta && rows.length === 0 ? (
+        {loading ? (
+          <Text className="product-block">Memuat opname…</Text>
+        ) : meta && rows.length === 0 ? (
   <EmptyState title="Data tidak ditemukan." body="Ubah atau reset filter untuk melihat data lain." />
         ) : (
           <Table caption="Daftar koreksi opname">
