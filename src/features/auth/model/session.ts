@@ -1,7 +1,7 @@
 import { ApiError, api } from '@/shared/api/client.ts'
 import { fetchAllPages } from '@/shared/api/pagination.ts'
 import { sessionFromAuth, type AuthTokenPayload } from '@/shared/api/mappers.ts'
-import { clearAccessToken, setAccessToken } from '@/shared/api/token.ts'
+import { clearAccessToken, logoutEvent, sessionKey, setAccessToken } from '@/shared/api/token.ts'
 
 export type Role = 'admin' | 'pemilik' | 'petugas'
 
@@ -27,8 +27,7 @@ export type DemoAccount = {
   name: string
 }
 
-export const logoutEvent = 'hello-stock-logout'
-const sessionKey = 'hello-stock-session'
+export { logoutEvent }
 const rememberKey = 'hello-stock-remember'
 
 type UserItem = {
