@@ -1,0 +1,36 @@
+.billing-status {
+  display: grid;
+  gap: 6px;
+}
+
+.billing-status-label {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.billing-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.billing-plan {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.billing-price {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.billing-period,
+.billing-note {
+  color: var(--text-muted);
+}

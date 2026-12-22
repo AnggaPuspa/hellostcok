@@ -9,6 +9,8 @@ import { LegalPage } from '@/features/company/ui/LegalPage.tsx'
 import { SecurityPage } from '@/features/company/ui/SecurityPage.tsx'
 import { RequireAuth } from '@/features/auth/ui/RequireAuth.tsx'
 import { RequireRole } from '@/features/auth/ui/RequireRole.tsx'
+import { BillingFinishPage } from '@/features/billing/ui/BillingFinishPage.tsx'
+import { BillingPage } from '@/features/billing/ui/BillingPage.tsx'
 import { DashboardPage } from '@/features/dashboard/ui/DashboardPage.tsx'
 import { UserFormPage } from '@/features/auth/ui/UserFormPage.tsx'
 import { UserResultPage } from '@/features/auth/ui/UserResultPage.tsx'
@@ -76,6 +78,8 @@ export function App() {
           <Route path="/opname/:id" element={<OpnameDetailPage />} />
           <Route path="/laporan" element={<ReportPage />} />
           <Route path="/laporan/:sku" element={<ReportDetailPage />} />
+          <Route path="/langganan" element={<BillingPage />} />
+          <Route path="/langganan/selesai" element={<BillingFinishPage />} />
           <Route path="/pengguna" element={<UsersPage />} />
           <Route path="/pengguna/tambah" element={<UserFormPage />} />
           <Route path="/pengguna/hasil" element={<UserResultPage />} />
