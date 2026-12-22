@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const BASE = 'https://api.hellostcok.oneprojeck.ai.id/api/v1'
+const BASE = 'https://stok.todayzhomelab.my.id/api/v1'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const pngPath = path.resolve(__dirname, '../src/assets/landing/partners/kopdes-merah-putih.png')
 const png = fs.readFileSync(pngPath)

@@ -1,7 +1,7 @@
 /**
  * Smoke test lengkap + upload JPEG kecil untuk QC file.
  */
-const BASE = 'https://api.hellostcok.oneprojeck.ai.id/api/v1'
+const BASE = 'https://stok.todayzhomelab.my.id/api/v1'
 
 // 1x1 JPEG minimal
 const JPEG = Buffer.from(

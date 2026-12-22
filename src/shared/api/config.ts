@@ -1,4 +1,4 @@
-const defaultProd = 'https://api.hellostcok.oneprojeck.ai.id/api/v1'
+const defaultProd = 'https://stok.todayzhomelab.my.id/api/v1'
 
 export function apiBaseUrl() {
   const raw = import.meta.env.VITE_API_BASE_URL?.trim()
