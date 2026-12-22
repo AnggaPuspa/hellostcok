@@ -87,3 +87,8 @@ export const periodOptions: Array<{ id: PeriodRange; label: string; compare: str
   { id: 'month', label: 'Bulan ini', compare: 'periode lalu' },
   { id: 'custom', label: 'Kustom', compare: 'periode lalu' },
 ]
+
+export function periodLabel(range: PeriodRange | 'all', from?: string, to?: string) {
+  if (range === 'custom') return `${from} sampai ${to}`
+  return periodOptions.find((item) => item.id === range)?.label ?? 'Semua'
+}

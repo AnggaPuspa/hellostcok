@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
@@ -12,7 +12,13 @@ import { Dialog } from '@/shared/ui/molecules/Dialog.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
-import { deleteStock, getStocks } from '../api/stock.api.ts'
+import { ActiveFilters } from '@/shared/ui/molecules/ActiveFilters.tsx'
+import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
+import { Pagination } from '@/shared/ui/molecules/Pagination.tsx'
+import { csvFilename, downloadCsv } from '@/shared/lib/csv.ts'
+import { useListQuery, useSearchInput } from '@/shared/lib/useListQuery.ts'
+import type { PageMeta } from '@/shared/api/pagination.ts'
+import { deleteStock, exportStocks, getStocks, listStocks } from '../api/stock.api.ts'
 import type { StockItem } from '../model/stock.types.ts'
 
 type ProductDialog =
@@ -28,18 +34,34 @@ export function ProductPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const session = getSession()
+  const list = useListQuery()
+  const { update, page, perPage } = list
+  const q = list.get('q')
+  const category = list.get('kategori')
+  const location = list.get('lokasi')
+  const sort = list.get('urut')
+  const [search, setSearch] = useSearchInput(q, useCallback((next: string) => update({ q: next }), [update]))
   const [stocks, setStocks] = useState<StockItem[]>([])
-  const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('semua')
+  const [meta, setMeta] = useState<PageMeta | null>(null)
+  const [catalog, setCatalog] = useState<StockItem[]>([])
+  const [reload, setReload] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<ProductDialog | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const request = useMemo(
+    () => ({ query: { q: q.trim() || undefined, category: category || undefined, location: location || undefined, sort: sort || undefined } }),
+    [q, category, location, sort],
+  )
+
   useEffect(() => {
     let active = true
-    getStocks()
-      .then((list) => {
-        if (active) setStocks(list.data)
+    listStocks(request, page, perPage)
+      .then((result) => {
+        if (!active) return
+        setStocks(result.data)
+        setMeta(result.meta)
+        setError(null)
       })
       .catch((err: unknown) => {
         if (!active) return
@@ -50,23 +72,59 @@ export function ProductPage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [request, page, perPage, reload, toast])
+
+  useEffect(() => {
+    let active = true
+    getStocks()
+      .then((result) => {
+        if (active) setCatalog(result.data)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [reload])
 
   const categories = useMemo(
-    () => [...new Set(stocks.map((item) => item.category))].sort((a, b) => a.localeCompare(b, 'id')),
-    [stocks],
+    () => [...new Set(catalog.map((item) => item.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')),
+    [catalog],
+  )
+  const locations = useMemo(
+    () => [...new Set(catalog.map((item) => item.location).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')),
+    [catalog],
   )
 
-  const visible = stocks.filter((item) => {
-    const haystack = `${item.name} ${item.sku}`.toLowerCase()
-    const matchesQuery = haystack.includes(query.trim().toLowerCase())
-    const matchesCategory = category === 'semua' || item.category === category
-    return matchesQuery && matchesCategory
-  })
+  const sortLabels: Record<string, string> = {
+    name: 'Nama A-Z',
+    '-name': 'Nama Z-A',
+    '-stock_qty': 'Stok terbanyak',
+    stock_qty: 'Stok tersedikit',
+    '-updated_at': 'Terbaru diubah',
+  }
+  const chips = [
+    q.trim() ? { id: 'q', label: `Cari: ${q.trim()}`, onRemove: () => update({ q: undefined }) } : null,
+    category ? { id: 'kategori', label: `Kategori: ${category}`, onRemove: () => update({ kategori: undefined }) } : null,
+    location ? { id: 'lokasi', label: `Lokasi: ${location}`, onRemove: () => update({ lokasi: undefined }) } : null,
+    sort ? { id: 'urut', label: `Urut: ${sortLabels[sort] ?? sort}`, onRemove: () => update({ urut: undefined }) } : null,
+  ].filter((chip) => chip !== null)
+
+  async function exportCsv() {
+    try {
+      const rows = await exportStocks(request)
+      downloadCsv(
+        csvFilename('produk'),
+        ['Nama', 'SKU', 'Kategori', 'Lokasi', 'Stok'],
+        rows.map((item) => [item.name, item.sku, item.category, item.location, item.quantity]),
+      )
+    } catch (err: unknown) {
+      toast.error('Ekspor CSV gagal.', failureText(err, 'Produk tidak bisa diekspor.'))
+    }
+  }
 
   const selected = stocks.find((item) => item.id === selectedId) ?? null
-  const total = stocks.reduce((sum, item) => sum + item.quantity, 0)
-  const unit = stocks[0]?.unit.toUpperCase() ?? 'UNIT'
+  const total = catalog.reduce((sum, item) => sum + item.quantity, 0)
+  const unit = catalog[0]?.unit.toUpperCase() ?? 'UNIT'
   const when = new Intl.DateTimeFormat('id-ID', {
     day: 'numeric',
     month: 'short',
@@ -83,7 +141,7 @@ export function ProductPage() {
   async function confirmDelete(item: StockItem) {
     try {
       await deleteStock(item.id)
-      setStocks((current) => current.filter((stock) => stock.id !== item.id))
+      setReload((current) => current + 1)
       setSelectedId(null)
       setDialog({ kind: 'deleted', name: item.name })
       toast.success('Produk terhapus.', item.name)
@@ -104,26 +162,42 @@ export function ProductPage() {
           <TextField
             label="Cari"
             name="product-search"
-            value={query}
+            value={search}
             placeholder="Cari nama / SKU / barcode"
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
           />
-          <SelectField
-            className="product-filter"
-            label="Filter"
-            name="product-category"
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-          >
-            <option value="semua">Semua kategori</option>
+          <SelectField className="product-filter" label="Kategori" name="product-category" value={category} onChange={(event) => update({ kategori: event.target.value })}>
+            <option value="">Semua kategori</option>
             {categories.map((item) => (
               <option key={item} value={item}>
                 {item}
               </option>
             ))}
           </SelectField>
+          <SelectField className="product-filter" label="Lokasi" name="product-location" value={location} onChange={(event) => update({ lokasi: event.target.value })}>
+            <option value="">Semua lokasi</option>
+            {locations.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField className="product-filter" label="Urutkan" name="product-sort" value={sort} onChange={(event) => update({ urut: event.target.value })}>
+            <option value="">Nama A-Z</option>
+            {Object.entries(sortLabels)
+              .filter(([id]) => id !== 'name')
+              .map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+          </SelectField>
+          <Button variant="secondary" onClick={() => void exportCsv()}>
+            Ekspor CSV
+          </Button>
           <Button onClick={() => navigate('/produk/tambah')}>Tambah produk</Button>
         </div>
+        <ActiveFilters filters={chips} onReset={list.reset} />
 
         {error ? <Text className="banner">{error}</Text> : null}
 
@@ -138,7 +212,7 @@ export function ProductPage() {
             <TableHeaderCell>Stok</TableHeaderCell>
           </TableHeader>
           <TableBody>
-            {visible.map((item) => (
+            {stocks.map((item) => (
               <TableRow key={item.id}>
                 <TableCell className="product-check">
                   <Checkbox
@@ -162,10 +236,19 @@ export function ProductPage() {
           </TableBody>
           <TableFooter
             colSpan={7}
-            start={`Menampilkan ${visible.length} dari ${stocks.length} produk`}
-            end={`${visible.length === 0 ? 0 : 1} dari 1`}
+            start={`Menampilkan ${stocks.length} dari ${meta?.total ?? 0} produk`}
+            end={
+              <Pagination
+                page={meta?.page ?? page}
+                lastPage={meta?.last_page ?? 1}
+                perPage={perPage}
+                onPage={(next) => update({ page: next > 1 ? String(next) : undefined })}
+                onPerPage={(next) => update({ per_page: String(next) })}
+              />
+            }
           />
         </Table>
+        {meta && stocks.length === 0 ? <EmptyState title="Produk tidak ditemukan." body="Ubah atau reset filter untuk melihat produk lain." /> : null}
 
         <div className="product-actions">
           <Text>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
@@ -9,7 +9,17 @@ import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
-import { getOpnames } from '../api/opname.api.ts'
+import { ActiveFilters } from '@/shared/ui/molecules/ActiveFilters.tsx'
+import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
+import { Pagination } from '@/shared/ui/molecules/Pagination.tsx'
+import { PeriodFilter } from '@/shared/ui/molecules/PeriodFilter.tsx'
+import { useStaffOptions } from '@/features/auth/model/useStaffOptions.ts'
+import { csvFilename, downloadCsv } from '@/shared/lib/csv.ts'
+import { useListQuery, useSearchInput } from '@/shared/lib/useListQuery.ts'
+import { periodLabel } from '@/shared/api/time-range.ts'
+import type { PageMeta } from '@/shared/api/pagination.ts'
+import { SelectField } from '@/shared/ui/atoms/SelectField.tsx'
+import { exportOpnames, listOpnames } from '../api/opname.api.ts'
 import { changeLabel } from '../model/opname.form.ts'
 import type { Opname } from '../model/opname.types.ts'
 
@@ -27,34 +37,69 @@ export function OpnamePage() {
   const navigate = useNavigate()
   const toast = useToast()
   const session = getSession()
+  const list = useListQuery()
+  const { update, page, perPage } = list
+  const q = list.get('q')
+  const staff = list.get('petugas')
+  const staffOptions = useStaffOptions()
+  const [search, setSearch] = useSearchInput(q, useCallback((next: string) => update({ q: next }), [update]))
   const [rows, setRows] = useState<Opname[]>([])
-  const [query, setQuery] = useState('')
+  const [meta, setMeta] = useState<PageMeta | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  const request = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    const keep = needle
+      ? (item: Opname) => `${item.code} ${item.name} ${item.sku} ${item.reason}`.toLowerCase().includes(needle)
+      : undefined
+    return {
+      query: {
+        processed_by: staff || undefined,
+        start_ms: list.periodMs ? String(list.periodMs.start_ms) : undefined,
+        end_ms: list.periodMs ? String(list.periodMs.end_ms) : undefined,
+      },
+      keep,
+    }
+  }, [q, staff, list.periodMs])
 
   useEffect(() => {
     let active = true
-    getOpnames()
-      .then((list) => {
-        if (active) setRows(list.data)
+    listOpnames(request, page, perPage)
+      .then((result) => {
+        if (!active) return
+        setRows(result.data)
+        setMeta(result.meta)
       })
       .catch((error: unknown) => {
         if (!active) return
-        toast.error('Daftar opname gagal dimuat.', failureText(error, 'Fake server tidak menjawab.'))
+        toast.error('Daftar opname gagal dimuat.', failureText(error, 'Server tidak menjawab.'))
       })
     return () => {
       active = false
     }
-  }, [toast])
+  }, [toast, request, page, perPage])
 
-  const visible = useMemo(
-    () =>
-      rows.filter((item) => {
-        const haystack = `${item.code} ${item.name} ${item.sku} ${item.reason}`.toLowerCase()
-        return haystack.includes(query.trim().toLowerCase())
-      }),
-    [rows, query],
-  )
-  const selected = visible.find((item) => item.id === selectedId) ?? null
+  const staffName = staffOptions.find((item) => item.id === staff)?.name ?? staff
+  const chips = [
+    q.trim() ? { id: 'q', label: `Cari: ${q.trim()}`, onRemove: () => update({ q: undefined }) } : null,
+    staff ? { id: 'petugas', label: `Petugas: ${staffName}`, onRemove: () => update({ petugas: undefined }) } : null,
+    list.periodMs ? { id: 'periode', label: `Periode: ${periodLabel(list.range, list.from, list.to)}`, onRemove: () => update({ periode: undefined, from: undefined, to: undefined }) } : null,
+  ].filter((chip) => chip !== null)
+
+  async function exportCsv() {
+    try {
+      const data = await exportOpnames(request)
+      downloadCsv(
+        csvFilename('opname'),
+        ['Kode', 'Produk', 'SKU', 'Sebelum', 'Sesudah', 'Perubahan', 'Alasan', 'Tanggal'],
+        data.map((item) => [item.code, item.name, item.sku, item.before, item.after, item.change, item.reason, item.at]),
+      )
+    } catch (error: unknown) {
+      toast.error('Ekspor CSV gagal.', failureText(error, 'Data tidak bisa diekspor.'))
+    }
+  }
+
+  const selected = rows.find((item) => item.id === selectedId) ?? null
 
   return (
     <section className="dash-page">
@@ -64,12 +109,29 @@ export function OpnamePage() {
           <TextField
             label="Cari"
             name="opname-search"
-            value={query}
+            value={search}
             placeholder="Cari kode / nama / SKU"
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
           />
+          {staffOptions.length > 0 ? (
+            <SelectField className="product-filter" label="Petugas" name="list-staff" value={staff} onChange={(event) => update({ petugas: event.target.value })}>
+              <option value="">Semua petugas</option>
+              {staffOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </SelectField>
+          ) : null}
+          <Button variant="secondary" onClick={() => void exportCsv()}>
+            Ekspor CSV
+          </Button>
           <Button onClick={() => navigate('/opname/baru')}>Koreksi baru</Button>
         </div>
+        <div className="list-period">
+          <PeriodFilter value={list.range} from={list.from} to={list.to} onChange={(next) => update(next)} />
+        </div>
+        <ActiveFilters filters={chips} onReset={list.reset} />
         <Table caption="Daftar koreksi opname">
           <TableHeader>
             <TableHeaderCell className="product-check" />
@@ -80,7 +142,7 @@ export function OpnamePage() {
             <TableHeaderCell>Tanggal</TableHeaderCell>
           </TableHeader>
           <TableBody>
-            {visible.map((item) => (
+            {rows.map((item) => (
               <TableRow key={item.id} selected={item.id === selectedId}>
                 <TableCell className="product-check">
                   <Checkbox
@@ -101,10 +163,19 @@ export function OpnamePage() {
           </TableBody>
           <TableFooter
             colSpan={6}
-            start={`Menampilkan ${visible.length} dari ${rows.length} koreksi`}
-            end={`${visible.length === 0 ? 0 : 1} dari 1`}
+            start={`Menampilkan ${rows.length} dari ${meta?.total ?? 0} koreksi`}
+            end={
+              <Pagination
+                page={meta?.page ?? page}
+                lastPage={meta?.last_page ?? 1}
+                perPage={perPage}
+                onPage={(next) => update({ page: next > 1 ? String(next) : undefined })}
+                onPerPage={(next) => update({ per_page: String(next) })}
+              />
+            }
           />
         </Table>
+        {meta && rows.length === 0 ? <EmptyState title="Data tidak ditemukan." body="Ubah atau reset filter untuk melihat data lain." /> : null}
         <div className="product-form-actions product-form-actions-start">
           <Button variant="secondary" disabled={!selected} onClick={() => selected && navigate(`/opname/${selected.id}`)}>
             Lihat detail

@@ -670,3 +670,37 @@ select.hs-input { appearance: none; }
   .topbar-note, .status-actions { text-align: left; }
   .hs-heading-1 { font-size: 28px; line-height: 36px; }
 }
+
+.product-tools { flex-wrap: wrap; }
+.product-tools .hs-field { min-width: 160px; }
+.list-period { margin: 12px 0; }
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.dash-chip-removable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 4px;
+}
+.dash-chip-remove.hs-btn {
+  min-height: 20px;
+  padding: 0 6px;
+  border: 0;
+  line-height: 18px;
+}
+.active-filters .hs-btn-secondary { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.hs-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.hs-pagination .hs-btn { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.hs-pagination-item { display: inline-flex; align-items: center; gap: 6px; }
+.hs-pagination-size { width: auto; flex-direction: row; align-items: center; gap: 6px; margin-right: 8px; }
+.hs-table-foot-row { flex-wrap: wrap; }
