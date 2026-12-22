@@ -37,7 +37,7 @@ export type DashboardCards = {
 
 export type DashboardWindow = { start_ms: number; end_ms: number }
 
-export type DashboardSeriesPoint = { start_ms: number; inbound_qty: number; outbound_qty: number }
+export type DashboardSeriesPoint = { date?: string; start_ms: number; inbound_qty: number; outbound_qty: number }
 
 export type DashboardSource = {
   window: DashboardWindow

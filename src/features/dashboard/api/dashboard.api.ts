@@ -18,6 +18,8 @@ import type {
   DashboardWindow,
 } from '../model/dashboard.types.ts'
 
+const LOW_STOCK_ROWS = 5
+
 type RankRow = { product_id: string; name: string; sku: string }
 
 /** Fields marked optional only exist once the backend dashboard extension is deployed. */
@@ -78,7 +80,7 @@ function lowStock(products: ApiProduct[]): DashboardRankRow[] {
   return products
     .filter((item) => item.stock_qty <= LOW_STOCK_THRESHOLD)
     .sort((a, b) => a.stock_qty - b.stock_qty)
-    .slice(0, 5)
+    .slice(0, LOW_STOCK_ROWS)
     .map((item) => ({ name: item.name, sku: item.sku, qty: item.stock_qty }))
 }
 
@@ -89,18 +91,30 @@ export async function getDashboard(query: DashboardQuery, canOpen: (path: string
   const periodLabel = query.range === 'custom' ? `${query.from} – ${query.to}` : option.label
 
   const params = new URLSearchParams({ start_ms: String(window.start_ms), end_ms: String(window.end_ms) })
-  const [result, products, transactions] = await Promise.all([
-    api<{ data: DashboardSummary }>(`/dashboard/summary?${params.toString()}`),
-    fetchAllPages<ApiProduct>('/products'),
-    fetchAllPages<ApiTransaction>('/inventory/transactions', {
-      start_ms: String(previousWindow.start_ms),
-      end_ms: String(window.end_ms),
-    }),
-  ])
+  const result = await api<{ data: DashboardSummary }>(`/dashboard/summary?${params.toString()}`)
   const summary = result.data
-  const productMap = new Map(products.map((item) => [item.id, item]))
   // The deployed API ignores start_ms/end_ms until the extension ships. `period` is the marker that it honored them.
-  const serverAware = Boolean(summary.period && summary.series && summary.previous_cards)
+  const serverAware = Boolean(summary.period && summary.series && summary.previous_cards && summary.top_products && summary.low_stock)
+
+  let products: ApiProduct[] = []
+  let transactions: ApiTransaction[] = []
+  if (serverAware) {
+    // Only the products shown in recent activity are needed for names.
+    const ids = [...new Set(summary.recent_transactions.slice(0, 8).map((tx) => tx.product_id))]
+    const found = await Promise.all(
+      ids.map((id) => api<{ data: ApiProduct }>(`/products/${id}`).then((res) => res.data, () => null)),
+    )
+    products = found.filter((item): item is ApiProduct => item !== null)
+  } else {
+    ;[products, transactions] = await Promise.all([
+      fetchAllPages<ApiProduct>('/products'),
+      fetchAllPages<ApiTransaction>('/inventory/transactions', {
+        start_ms: String(previousWindow.start_ms),
+        end_ms: String(window.end_ms),
+      }),
+    ])
+  }
+  const productMap = new Map(products.map((item) => [item.id, item]))
 
   const source: DashboardSource = {
     window,
@@ -109,11 +123,11 @@ export async function getDashboard(query: DashboardQuery, canOpen: (path: string
     cards: serverAware ? summary.cards : sumCards(transactions, window, summary.cards.stock_total),
     previous: serverAware ? (summary.previous_cards ?? null) : sumCards(transactions, previousWindow, summary.cards.stock_total),
     series: serverAware ? (summary.series ?? []) : buildSeries(transactions, window),
-    top: summary.top_products
+    top: serverAware && summary.top_products
       ? summary.top_products.map((row) => ({ name: row.name, sku: row.sku, qty: row.outbound_qty }))
       : topProducts(transactions, window, productMap),
-    low: summary.low_stock
-      ? summary.low_stock.map((row) => ({ name: row.name, sku: row.sku, qty: row.stock_qty }))
+    low: serverAware && summary.low_stock
+      ? summary.low_stock.slice(0, LOW_STOCK_ROWS).map((row) => ({ name: row.name, sku: row.sku, qty: row.stock_qty }))
       : lowStock(products),
     recent: summary.recent_transactions,
     unitsOnHold: summary.units_on_hold,

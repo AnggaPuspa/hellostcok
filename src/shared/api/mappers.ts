@@ -210,7 +210,11 @@ function transactionHref(tx: ApiTransaction) {
   return undefined
 }
 
-function dayLabel(ms: number) {
+function dayLabel(point: { date?: string; start_ms: number }) {
+  // The server buckets by store-local day and sends that day as YYYY-MM-DD, so prefer it over browser time.
+  const match = point.date?.match(/^\d{4}-(\d{2})-(\d{2})$/)
+  if (match) return `${match[2]}/${match[1]}`
+  const ms = point.start_ms
   return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: '2-digit' }).format(new Date(ms))
 }
 
@@ -274,7 +278,7 @@ export function toDashboardView(
       scoreLabel: 'Qty masuk + keluar',
       legend: ['Masuk (IN)', 'Keluar (OUT)'],
       bars: source.series.map((point, index) => ({
-        label: dayLabel(point.start_ms),
+        label: dayLabel(point),
         value: point.inbound_qty,
         second: point.outbound_qty,
         peak: index === peakIndex && point.inbound_qty + point.outbound_qty > 0,
