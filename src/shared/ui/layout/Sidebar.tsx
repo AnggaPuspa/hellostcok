@@ -15,7 +15,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const navigate = useNavigate()
   const toast = useToast()
   const session = getSession()
-  const items = navFor(session?.role ?? 'admin')
+  const items = session ? navFor(session.role) : []
 
   function handleLogout() {
     logout()

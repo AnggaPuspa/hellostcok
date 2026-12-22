@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { getStocks } from '@/features/stock/api/stock.api.ts'
@@ -55,6 +55,7 @@ export function OpnameFormPage() {
   const [reason, setReason] = useState('')
   const [triedContinue, setTriedContinue] = useState(false)
   const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
   const [saved, setSaved] = useState<Opname | null>(null)
   const [photoName, setPhotoName] = useState<string | null>(null)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
@@ -147,6 +148,8 @@ export function OpnameFormPage() {
       toast.error('Foto bukti belum ada.', 'Unggah foto sebelum konfirmasi koreksi.')
       return
     }
+    if (savingRef.current) return
+    savingRef.current = true
     setSaving(true)
     try {
       const created = await createOpname({
@@ -160,6 +163,7 @@ export function OpnameFormPage() {
     } catch (error: unknown) {
       toast.error('Koreksi gagal disimpan.', failureText(error, 'Stok tidak berubah.'))
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
@@ -350,7 +354,7 @@ export function OpnameFormPage() {
                     </Button>
                   ) : (
                     <Button disabled={saving || !photoFile} onClick={() => void save()}>
-                      Konfirmasi koreksi
+                      {saving ? 'Menyimpan...' : 'Konfirmasi koreksi'}
                     </Button>
                   )}
                 </div>

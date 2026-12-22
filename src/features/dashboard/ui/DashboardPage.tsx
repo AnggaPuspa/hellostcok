@@ -52,8 +52,8 @@ export function DashboardPage() {
   const toast = useToast()
   const [params, setParams] = useSearchParams()
   const [dashboard, setDashboard] = useState<DashboardView | null>(null)
+  const [failed, setFailed] = useState(false)
   const isOwner = session?.role === 'pemilik'
-  const isStaff = session?.role === 'petugas'
   const greetName = isOwner && session ? roleTitle[session.role] : (session?.name ?? '')
 
   const rawRange = params.get('periode') as PeriodRange | null
@@ -73,11 +73,14 @@ export function DashboardPage() {
     let active = true
     getDashboard({ range, from, to }, canOpen)
       .then((data) => {
-        if (active) setDashboard(data)
+        if (!active) return
+        setDashboard(data)
+        setFailed(false)
       })
       .catch((error: unknown) => {
         if (!active) return
         setDashboard(null)
+        setFailed(true)
         toast.error('Dashboard gagal dimuat.', failureText(error, 'Server tidak menjawab.'))
       })
     return () => {
@@ -100,6 +103,7 @@ export function DashboardPage() {
       <section className="dash-page">
         <PageHeader section="Dashboard" aside={periodMenu} />
         {range === 'custom' && !customReady ? <EmptyState title="Pilih tanggal awal dan akhir." body="Periode kustom butuh dua tanggal." /> : null}
+        {customReady && !failed ? <EmptyState title="Memuat dashboard..." /> : null}
       </section>
     )
   }
@@ -136,8 +140,8 @@ export function DashboardPage() {
             body="Angka akan muncul setelah ada penerimaan, penjualan, atau koreksi stok."
             action={
               isOwner ? undefined : (
-                <Button onClick={() => navigate(isStaff ? '/penerimaan/baru' : '/produk')}>
-                  {isStaff ? 'Catat penerimaan' : 'Lihat produk'}
+                <Button onClick={() => navigate('/produk')}>
+                  Lihat produk
                 </Button>
               )
             }

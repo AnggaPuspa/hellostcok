@@ -127,10 +127,6 @@ body:has(.auth-screen) {
 .auth-welcome,
 .auth-intro,
 .auth-form,
-.auth-demos {
-  width: min(400px, 100%);
-}
-
 .auth-welcome {
   display: flex;
   flex-direction: column;
@@ -178,6 +174,18 @@ body:has(.auth-screen) {
   gap: 12px;
 }
 
+.auth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.auth-row .hs-text-link {
+  color: var(--action);
+  font-size: 13px;
+}
+
 .auth-error {
   display: flex;
   flex-direction: column;
@@ -202,20 +210,6 @@ body:has(.auth-screen) {
   font-weight: 500;
   line-height: 20px;
 }
-
-.auth-demos {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.auth-demos .hs-text {
-  color: #64758a;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.auth-demos div { display: flex; gap: 8px; }
 
 .auth-helper,
 .auth-switch {

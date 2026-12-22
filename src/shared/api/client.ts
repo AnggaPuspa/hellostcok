@@ -1,20 +1,52 @@
 import { resolveApiUrl } from '@/shared/api/config.ts'
-import { getAccessToken } from '@/shared/api/token.ts'
+import { clearAccessToken, getAccessToken, logoutEvent, sessionKey } from '@/shared/api/token.ts'
 
 export class ApiError extends Error {
   status: number
   code: string | null
+  fields: Record<string, string[] | string> | null
+  details: unknown
 
-  constructor(message: string, status: number, code: string | null = null) {
+  constructor(
+    message: string,
+    status: number,
+    code: string | null = null,
+    fields: Record<string, string[] | string> | null = null,
+    details: unknown = null,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.fields = fields
+    this.details = details
   }
 }
 
+const publicAuthPaths = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password']
+
+function handleUnauthorized(path: string) {
+  if (publicAuthPaths.some((item) => path === item || path.startsWith(`${item}?`))) return
+  clearAccessToken()
+  localStorage.removeItem(sessionKey)
+  window.dispatchEvent(new Event(logoutEvent))
+  if (window.location.pathname !== '/login') window.location.assign('/login')
+}
+
+function toApiError(response: Response, payload: unknown, path: string) {
+  if (response.status === 401) handleUnauthorized(path)
+  const body = payload && typeof payload === 'object' ? (payload as ErrorEnvelope).error : undefined
+  return new ApiError(
+    errorMessage(payload, 'Request gagal'),
+    response.status,
+    errorCode(payload),
+    body?.fields ?? null,
+    body?.details ?? null,
+  )
+}
+
 type ErrorEnvelope = {
-  error?: { code?: string; message?: string }
+  error?: { code?: string; message?: string; fields?: Record<string, string[] | string>; details?: unknown }
   message?: string
 }
 
@@ -51,7 +83,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const payload = (await response.json().catch(() => null)) as T | ErrorEnvelope | null
 
   if (!response.ok) {
-    throw new ApiError(errorMessage(payload, 'Request gagal'), response.status, errorCode(payload))
+    throw toApiError(response, payload, path)
   }
 
   return payload as T
@@ -67,7 +99,7 @@ export async function apiBlob(path: string, init?: RequestInit) {
   const response = await fetch(resolveApiUrl(path), { ...init, headers })
   if (!response.ok) {
     const payload = await response.json().catch(() => null)
-    throw new ApiError(errorMessage(payload, 'Request gagal'), response.status, errorCode(payload))
+    throw toApiError(response, payload, path)
   }
   return response.blob()
 }

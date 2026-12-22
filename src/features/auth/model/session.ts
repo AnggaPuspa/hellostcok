@@ -1,7 +1,7 @@
 import { ApiError, api } from '@/shared/api/client.ts'
 import { fetchAllPages } from '@/shared/api/pagination.ts'
 import { sessionFromAuth, type AuthTokenPayload } from '@/shared/api/mappers.ts'
-import { clearAccessToken, setAccessToken } from '@/shared/api/token.ts'
+import { clearAccessToken, logoutEvent, sessionKey, setAccessToken } from '@/shared/api/token.ts'
 
 export type Role = 'admin' | 'pemilik' | 'petugas'
 
@@ -22,13 +22,7 @@ export type CreatedAccount = {
   password: string
 }
 
-export type DemoAccount = {
-  role: Role
-  name: string
-}
-
-export const logoutEvent = 'hello-stock-logout'
-const sessionKey = 'hello-stock-session'
+export { logoutEvent }
 const rememberKey = 'hello-stock-remember'
 
 type UserItem = {
@@ -69,21 +63,79 @@ export function rememberEmail(email: string) {
   localStorage.setItem(rememberKey, email)
 }
 
-export async function login(email: string, password: string) {
+export type LoginResult = { ok: true; session: Session } | { ok: false; message: string }
+
+export const serverTroubleMessage = 'Server sedang bermasalah. Coba lagi sebentar lagi.'
+export const tooManyAttemptsMessage = 'Terlalu banyak percobaan masuk. Tunggu sekitar satu menit lalu coba lagi.'
+
+export async function login(email: string, password: string): Promise<LoginResult> {
   try {
     const result = await api<AuthTokenPayload>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     })
     setAccessToken(result.token)
-    return saveSession(sessionFromAuth(result))
-  } catch {
-    return null
+    return { ok: true, session: saveSession(sessionFromAuth(result)) }
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.status === 401) return { ok: false, message: 'Email atau kata sandi tidak cocok.' }
+      if (error.status === 429) return { ok: false, message: tooManyAttemptsMessage }
+      if (error.status < 500) return { ok: false, message: error.message }
+    }
+    return { ok: false, message: serverTroubleMessage }
   }
 }
 
-export async function loginAs(_role: Role) {
-  return null
+export type PasswordResult =
+  | { ok: true }
+  | { ok: false; message: string; kind: 'field' | 'token' | 'general' }
+
+export const resetLinkInvalidMessage = 'Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan baru.'
+
+function firstField(error: ApiError, name: string) {
+  const value = error.fields?.[name]
+  const text = Array.isArray(value) ? value[0] : value
+  if (!text) return null
+  return text.startsWith('validation.') ? 'Data tidak valid.' : text
+}
+
+function passwordFailure(error: unknown, fieldName: string): PasswordResult {
+  if (error instanceof ApiError) {
+    if (error.status === 429) {
+      return { ok: false, kind: 'general', message: 'Terlalu banyak percobaan. Tunggu sekitar satu menit lalu coba lagi.' }
+    }
+    if (error.status === 422) {
+      if (error.code === 'TOKEN_INVALID_OR_EXPIRED') return { ok: false, kind: 'token', message: resetLinkInvalidMessage }
+      if (fieldName === 'token') {
+        const tokenDetail = firstField(error, 'token')
+        if (tokenDetail && tokenDetail !== 'Data tidak valid.') {
+          return { ok: false, kind: 'token', message: resetLinkInvalidMessage }
+        }
+      }
+      const detail = firstField(error, fieldName) ?? firstField(error, 'password')
+      return { ok: false, kind: 'field', message: detail ?? error.message }
+    }
+    if (error.status < 500) return { ok: false, kind: 'general', message: error.message }
+  }
+  return { ok: false, kind: 'general', message: serverTroubleMessage }
+}
+
+export async function forgotPassword(email: string): Promise<PasswordResult> {
+  try {
+    await api('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
+    return { ok: true }
+  } catch (error) {
+    return passwordFailure(error, 'email')
+  }
+}
+
+export async function resetPassword(token: string, password: string): Promise<PasswordResult> {
+  try {
+    await api('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, password }) })
+    return { ok: true }
+  } catch (error) {
+    return passwordFailure(error, 'token')
+  }
 }
 
 export type RegisterResult = { ok: true } | { ok: false; message: string; field: 'email' | null }
@@ -134,10 +186,6 @@ async function submitRegister(input: {
     }
     return { ok: false, message: 'Server sedang bermasalah. Coba lagi sebentar lagi.', field: null }
   }
-}
-
-export function getDemos() {
-  return Promise.resolve<DemoAccount[]>([])
 }
 
 function toAccountView(user: UserItem): AccountView {

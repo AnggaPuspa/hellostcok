@@ -8,6 +8,7 @@ import { TextLink } from '@/shared/ui/atoms/TextLink.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
 import { Alert } from '@/shared/ui/molecules/Alert.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
+import { homePathFor } from '@/shared/ui/layout/nav.ts'
 import { getSession, register } from '../model/session.ts'
 import { AuthLayout } from './AuthLayout.tsx'
 import { Logo } from './Logo.tsx'
@@ -30,7 +31,10 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false)
   const locked = useRef(false)
 
-  if (getSession()) return <Navigate to={plan ? `/langganan${planQuery}` : '/dashboard'} replace />
+  const existing = getSession()
+  if (existing) {
+    return <Navigate to={plan && existing.role === 'admin' ? `/langganan${planQuery}` : homePathFor(existing.role)} replace />
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

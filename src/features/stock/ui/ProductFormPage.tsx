@@ -5,11 +5,13 @@ import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { Pill } from '@/shared/ui/atoms/Pill.tsx'
 import { Text } from '@/shared/ui/atoms/Text.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
+import { SuggestField } from '@/shared/ui/atoms/SuggestField.tsx'
 import { Card } from '@/shared/ui/molecules/Card.tsx'
+import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
-import { createStock, getStock, getStocks, updateStock } from '../api/stock.api.ts'
+import { createStock, getNextSku, getProductSuggestions, getStock, getStocks, updateStock } from '../api/stock.api.ts'
 import {
   canSaveProduct,
   duplicateSkuMessage,
@@ -18,6 +20,7 @@ import {
   photoProblem,
   photoRule,
   skuHint,
+  suggestSku,
   stockReadout,
 } from '../model/product.form.ts'
 import type { StockItem } from '../model/stock.types.ts'
@@ -41,6 +44,7 @@ export function ProductFormPage() {
   const session = getSession()
   const fileRef = useRef<HTMLInputElement>(null)
   const [stocks, setStocks] = useState<StockItem[]>([])
+  const [suggestions, setSuggestions] = useState({ categories: [] as string[], locations: [] as string[] })
   const [name, setName] = useState('')
   const [sku, setSku] = useState('')
   const [category, setCategory] = useState('')
@@ -54,12 +58,21 @@ export function ProductFormPage() {
   const [photoUploadedAt, setPhotoUploadedAt] = useState<string | null>(null)
   const [fileRejected, setFileRejected] = useState(false)
   const [ready, setReady] = useState(!editing)
+  const [generating, setGenerating] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
 
   useEffect(() => {
     let active = true
     getStocks()
       .then((list) => {
-        if (active) setStocks(list.data)
+        if (!active) return
+        setStocks(list.data)
+        getProductSuggestions(list.data)
+          .then((next) => {
+            if (active) setSuggestions(next)
+          })
+          .catch(() => undefined)
       })
       .catch((error: unknown) => {
         if (!active) return
@@ -119,6 +132,16 @@ export function ProductFormPage() {
     reader.readAsDataURL(file)
   }
 
+  async function generateSku() {
+    setGenerating(true)
+    try {
+      const fromApi = await getNextSku()
+      setSku(fromApi && !isSkuTaken(fromApi, stocks, id) ? fromApi : suggestSku(stocks, id))
+    } finally {
+      setGenerating(false)
+    }
+  }
+
   async function save() {
     const body = {
       sku: sku.trim(),
@@ -133,6 +156,9 @@ export function ProductFormPage() {
       photoUploadedAt,
       ...(photoFile ? { photoFile } : {}),
     }
+    if (savingRef.current) return
+    savingRef.current = true
+    setSaving(true)
     try {
       if (id) {
         await updateStock(id, body)
@@ -145,10 +171,20 @@ export function ProductFormPage() {
       navigate(`/produk/${created.data.id}`)
     } catch (error: unknown) {
       toast.error(editing ? 'Perubahan gagal disimpan.' : 'Produk gagal disimpan.', failureText(error, 'Periksa isian, lalu coba lagi.'))
+    } finally {
+      savingRef.current = false
+      setSaving(false)
     }
   }
 
-  if (!ready) return <section className="dash-page" />
+  if (!ready) {
+    return (
+      <section className="dash-page">
+        <PageHeader section="Produk" detail={`${stamp()} · ${session?.name ?? ''}`} />
+        <EmptyState title="Memuat produk..." />
+      </section>
+    )
+  }
 
   return (
     <section className="dash-page">
@@ -163,20 +199,25 @@ export function ProductFormPage() {
             invalid={taken}
             hint={skuHint}
             onChange={(event) => setSku(event.target.value)}
+            trailing={
+              <Button variant="secondary" disabled={generating} onClick={() => void generateSku()}>
+                {generating ? 'Membuat...' : 'Buat otomatis'}
+              </Button>
+            }
           />
           {taken ? <Text className="product-alert">{duplicateSkuMessage(sku)}</Text> : null}
           {sku.trim() && !taken ? <Pill tone="up">SKU tersedia</Pill> : null}
           <div className="product-pair">
-            <TextField label="Kategori" name="product-category" value={category} onChange={(event) => setCategory(event.target.value)} />
-            <TextField label="Lokasi" name="product-location" value={location} onChange={(event) => setLocation(event.target.value)} />
+            <SuggestField label="Kategori" name="product-category" options={suggestions.categories} value={category} onChange={(event) => setCategory(event.target.value)} />
+            <SuggestField label="Lokasi" name="product-location" options={suggestions.locations} value={location} onChange={(event) => setLocation(event.target.value)} />
           </div>
           <TextField label="Stok" name="product-stock" value={stockReadout(editing ? quantity : 0, unit)} readOnly />
           <div className="product-form-actions">
             <Button variant="secondary" onClick={() => navigate(id ? `/produk/${id}` : '/produk')}>
               Batal
             </Button>
-            <Button disabled={!saveEnabled} onClick={() => void save()}>
-              {editing ? 'Simpan perubahan' : 'Simpan produk'}
+            <Button disabled={!saveEnabled || saving} onClick={() => void save()}>
+              {saving ? 'Menyimpan...' : editing ? 'Simpan perubahan' : 'Simpan produk'}
             </Button>
           </div>
         </Card>

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useState, useRef } from 'react'
+import { Navigate, useNavigate } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { ApiError } from '@/shared/api/client.ts'
 import { photoProblem } from '@/features/stock/model/product.form.ts'
@@ -55,6 +55,7 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
   const [photoName, setPhotoName] = useState<string | null>(null)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
   const [saved, setSaved] = useState<SavedReceipt | null>(null)
 
   const copies = incomingCount(quantity)
@@ -137,6 +138,8 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
       toast.error('Foto QC belum ada.', flow.photoMissing)
       return
     }
+    if (savingRef.current) return
+    savingRef.current = true
     setSaving(true)
     try {
       const before = product.quantity
@@ -158,9 +161,12 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
     } catch (error: unknown) {
       toast.error(flow.saveError, failureText(error, 'Stok tidak berubah.'))
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
+
+  if (session?.role !== 'petugas') return <Navigate to={flow.listPath} replace />
 
   return (
     <section className="dash-page">
@@ -328,7 +334,7 @@ export function ReceiptFormPage({ kind = 'in' }: { kind?: FlowKind }) {
                 Kembali
               </Button>
               <Button disabled={saving || !photoFile} onClick={() => void save()}>
-                {flow.saveLabel}
+                {saving ? 'Menyimpan...' : flow.saveLabel}
               </Button>
             </div>
           </>

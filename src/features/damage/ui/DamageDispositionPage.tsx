@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
@@ -33,6 +33,7 @@ export function DamageDispositionPage() {
   const [stock, setStock] = useState(0)
   const [disposition, setDisposition] = useState('Tahan')
   const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -54,6 +55,8 @@ export function DamageDispositionPage() {
 
   async function save() {
     if (!damage) return
+    if (savingRef.current) return
+    savingRef.current = true
     setSaving(true)
     try {
       const updated = await updateDamage(damage.id, { disposition })
@@ -62,6 +65,7 @@ export function DamageDispositionPage() {
     } catch (error: unknown) {
       toast.error('Disposisi gagal disimpan.', failureText(error, 'Stok tidak berubah.'))
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
@@ -103,7 +107,7 @@ export function DamageDispositionPage() {
             Batal
           </Button>
           <Button disabled={saving} onClick={() => void save()}>
-            Simpan disposisi
+            {saving ? 'Menyimpan...' : 'Simpan disposisi'}
           </Button>
         </div>
       </Card>
