@@ -22,11 +22,6 @@ export type CreatedAccount = {
   password: string
 }
 
-export type DemoAccount = {
-  role: Role
-  name: string
-}
-
 export { logoutEvent }
 const rememberKey = 'hello-stock-remember'
 
@@ -68,21 +63,27 @@ export function rememberEmail(email: string) {
   localStorage.setItem(rememberKey, email)
 }
 
-export async function login(email: string, password: string) {
+export type LoginResult = { ok: true; session: Session } | { ok: false; message: string }
+
+export const serverTroubleMessage = 'Server sedang bermasalah. Coba lagi sebentar lagi.'
+export const tooManyAttemptsMessage = 'Terlalu banyak percobaan masuk. Tunggu sekitar satu menit lalu coba lagi.'
+
+export async function login(email: string, password: string): Promise<LoginResult> {
   try {
     const result = await api<AuthTokenPayload>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     })
     setAccessToken(result.token)
-    return saveSession(sessionFromAuth(result))
-  } catch {
-    return null
+    return { ok: true, session: saveSession(sessionFromAuth(result)) }
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.status === 401) return { ok: false, message: 'Email atau kata sandi tidak cocok.' }
+      if (error.status === 429) return { ok: false, message: tooManyAttemptsMessage }
+      if (error.status < 500) return { ok: false, message: error.message }
+    }
+    return { ok: false, message: serverTroubleMessage }
   }
-}
-
-export async function loginAs(_role: Role) {
-  return null
 }
 
 export type RegisterResult = { ok: true } | { ok: false; message: string; field: 'email' | null }
@@ -133,10 +134,6 @@ async function submitRegister(input: {
     }
     return { ok: false, message: 'Server sedang bermasalah. Coba lagi sebentar lagi.', field: null }
   }
-}
-
-export function getDemos() {
-  return Promise.resolve<DemoAccount[]>([])
 }
 
 function toAccountView(user: UserItem): AccountView {
