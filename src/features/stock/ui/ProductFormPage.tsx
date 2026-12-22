@@ -11,7 +11,7 @@ import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
-import { createStock, getProductSuggestions, getStock, getStocks, updateStock } from '../api/stock.api.ts'
+import { createStock, getNextSku, getProductSuggestions, getStock, getStocks, updateStock } from '../api/stock.api.ts'
 import {
   canSaveProduct,
   duplicateSkuMessage,
@@ -20,6 +20,7 @@ import {
   photoProblem,
   photoRule,
   skuHint,
+  suggestSku,
   stockReadout,
 } from '../model/product.form.ts'
 import type { StockItem } from '../model/stock.types.ts'
@@ -57,6 +58,7 @@ export function ProductFormPage() {
   const [photoUploadedAt, setPhotoUploadedAt] = useState<string | null>(null)
   const [fileRejected, setFileRejected] = useState(false)
   const [ready, setReady] = useState(!editing)
+  const [generating, setGenerating] = useState(false)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
 
@@ -130,6 +132,16 @@ export function ProductFormPage() {
     reader.readAsDataURL(file)
   }
 
+  async function generateSku() {
+    setGenerating(true)
+    try {
+      const fromApi = await getNextSku()
+      setSku(fromApi && !isSkuTaken(fromApi, stocks, id) ? fromApi : suggestSku(stocks, id))
+    } finally {
+      setGenerating(false)
+    }
+  }
+
   async function save() {
     const body = {
       sku: sku.trim(),
@@ -187,6 +199,11 @@ export function ProductFormPage() {
             invalid={taken}
             hint={skuHint}
             onChange={(event) => setSku(event.target.value)}
+            trailing={
+              <Button variant="secondary" disabled={generating} onClick={() => void generateSku()}>
+                {generating ? 'Membuat...' : 'Buat otomatis'}
+              </Button>
+            }
           />
           {taken ? <Text className="product-alert">{duplicateSkuMessage(sku)}</Text> : null}
           {sku.trim() && !taken ? <Pill tone="up">SKU tersedia</Pill> : null}

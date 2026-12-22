@@ -2,7 +2,7 @@ import { api, ApiError } from '@/shared/api/client.ts'
 import { uploadFile } from '@/shared/api/files.api.ts'
 import { toStockHistory, toStockItem, type ApiProduct, type ApiTransaction } from '@/shared/api/mappers.ts'
 import { fetchAllPages, listAll, listPage, type ListRequest } from '@/shared/api/pagination.ts'
-import { suggestionNames, uniqueSorted } from '../model/product.form.ts'
+import { nextSkuPayload, suggestionNames, uniqueSorted } from '../model/product.form.ts'
 import type { StockDetailResponse, StockItem, StockInput, StockItemResponse, StockListResponse } from '../model/stock.types.ts'
 
 async function productMap() {
@@ -38,6 +38,14 @@ export async function getProductSuggestions(items?: StockItem[]) {
   return {
     categories: uniqueSorted([...categories, ...catalog.map((item) => item.category)]),
     locations: uniqueSorted([...locations, ...catalog.map((item) => item.location)]),
+  }
+}
+
+export async function getNextSku() {
+  try {
+    return nextSkuPayload(await api<unknown>('/products/next-sku'))
+  } catch {
+    return ''
   }
 }
 
