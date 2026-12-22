@@ -25,6 +25,7 @@ import { Text } from '@/shared/ui/atoms/Text.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
 import { Card } from '@/shared/ui/molecules/Card.tsx'
 import { Dialog } from '@/shared/ui/molecules/Dialog.tsx'
+import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
@@ -40,6 +41,7 @@ export function UsersPage() {
   const session = getSession()
   const toast = useToast()
   const [accounts, setAccounts] = useState<AccountView[]>([])
+  const [loaded, setLoaded] = useState(false)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
   const [selectedEmail, setSelectedEmail] = useState<string | null>(null)
@@ -49,11 +51,14 @@ export function UsersPage() {
     let active = true
     listAccounts()
       .then((list) => {
-        if (active) setAccounts(list)
+        if (!active) return
+        setAccounts(list)
+        setLoaded(true)
       })
       .catch((error: unknown) => {
         if (!active) return
         setAccounts([])
+        setLoaded(true)
         toast.error('Daftar pengguna gagal dimuat.', failureText(error, 'Fake server tidak menjawab.'))
       })
     return () => {
@@ -164,6 +169,9 @@ export function UsersPage() {
           }}
         />
 
+        {!loaded ? (
+          <EmptyState title="Memuat pengguna..." />
+        ) : (
         <Table caption="Daftar user">
           <TableHeader>
             <TableHeaderCell className="product-check" />
@@ -206,6 +214,7 @@ export function UsersPage() {
             end={`${visible.length === 0 ? 0 : 1} dari 1`}
           />
         </Table>
+        )}
 
         {selected && selectedMine ? (
           <div className="user-self-actions">

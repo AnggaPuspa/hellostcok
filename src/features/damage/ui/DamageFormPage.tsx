@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { photoProblem } from '@/features/stock/model/product.form.ts'
@@ -40,6 +40,7 @@ export function DamageFormPage() {
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [disposition, setDisposition] = useState(dispositions[0])
   const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -79,6 +80,8 @@ export function DamageFormPage() {
       toast.error('Catatan belum lengkap.', draftNotice)
       return
     }
+    if (savingRef.current) return
+    savingRef.current = true
     setSaving(true)
     try {
       const created = await createDamage({
@@ -94,6 +97,7 @@ export function DamageFormPage() {
     } catch (error: unknown) {
       toast.error('Catatan kerusakan gagal disimpan.', failureText(error, 'Stok tidak berubah.'))
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
@@ -156,7 +160,7 @@ export function DamageFormPage() {
             Batal
           </Button>
           <Button disabled={!ready || tooMany || saving} onClick={() => void save()}>
-            Simpan catatan kerusakan
+            {saving ? 'Menyimpan...' : 'Simpan catatan kerusakan'}
           </Button>
         </div>
         <input id="damage-file" className="sr-only" type="file" accept="image/jpeg,image/png" onChange={(event) => choosePhoto(event.target.files?.[0])} />

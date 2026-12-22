@@ -47,6 +47,7 @@ export function DamagePage() {
   const [search, setSearch] = useSearchInput(q, useCallback((next: string) => update({ q: next }), [update]))
   const [rows, setRows] = useState<Damage[]>([])
   const [meta, setMeta] = useState<PageMeta | null>(null)
+  const [failed, setFailed] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const request = useMemo(() => {
@@ -69,9 +70,11 @@ export function DamagePage() {
         if (!active) return
         setRows(result.data)
         setMeta(result.meta)
+        setFailed(false)
       })
       .catch((error: unknown) => {
         if (!active) return
+        setFailed(true)
         toast.error('Daftar barang rusak gagal dimuat.', failureText(error, 'Server tidak menjawab.'))
       })
     return () => {
@@ -142,7 +145,9 @@ export function DamagePage() {
           }
         />
         <ActiveFilters filters={chips} onReset={list.reset} />
-        {meta && rows.length === 0 ? (
+        {!meta && !failed ? (
+          <EmptyState title="Memuat data barang rusak..." />
+        ) : meta && rows.length === 0 ? (
   <EmptyState title="Data tidak ditemukan." body="Ubah atau reset filter untuk melihat data lain." />
         ) : (
           <Table caption="Daftar barang rusak">

@@ -6,6 +6,7 @@ import { Pill } from '@/shared/ui/atoms/Pill.tsx'
 import { Text } from '@/shared/ui/atoms/Text.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
 import { Card } from '@/shared/ui/molecules/Card.tsx'
+import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
@@ -54,6 +55,8 @@ export function ProductFormPage() {
   const [photoUploadedAt, setPhotoUploadedAt] = useState<string | null>(null)
   const [fileRejected, setFileRejected] = useState(false)
   const [ready, setReady] = useState(!editing)
+  const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -133,6 +136,9 @@ export function ProductFormPage() {
       photoUploadedAt,
       ...(photoFile ? { photoFile } : {}),
     }
+    if (savingRef.current) return
+    savingRef.current = true
+    setSaving(true)
     try {
       if (id) {
         await updateStock(id, body)
@@ -145,10 +151,20 @@ export function ProductFormPage() {
       navigate(`/produk/${created.data.id}`)
     } catch (error: unknown) {
       toast.error(editing ? 'Perubahan gagal disimpan.' : 'Produk gagal disimpan.', failureText(error, 'Periksa isian, lalu coba lagi.'))
+    } finally {
+      savingRef.current = false
+      setSaving(false)
     }
   }
 
-  if (!ready) return <section className="dash-page" />
+  if (!ready) {
+    return (
+      <section className="dash-page">
+        <PageHeader section="Produk" detail={`${stamp()} · ${session?.name ?? ''}`} />
+        <EmptyState title="Memuat produk..." />
+      </section>
+    )
+  }
 
   return (
     <section className="dash-page">
@@ -175,8 +191,8 @@ export function ProductFormPage() {
             <Button variant="secondary" onClick={() => navigate(id ? `/produk/${id}` : '/produk')}>
               Batal
             </Button>
-            <Button disabled={!saveEnabled} onClick={() => void save()}>
-              {editing ? 'Simpan perubahan' : 'Simpan produk'}
+            <Button disabled={!saveEnabled || saving} onClick={() => void save()}>
+              {saving ? 'Menyimpan...' : editing ? 'Simpan perubahan' : 'Simpan produk'}
             </Button>
           </div>
         </Card>

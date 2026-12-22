@@ -220,7 +220,9 @@ export function ProductPage() {
 
         {error ? <Text className="banner">{error}</Text> : null}
 
-        {meta && stocks.length === 0 ? (
+        {!meta && !error ? (
+          <EmptyState title="Memuat produk..." />
+        ) : meta && stocks.length === 0 ? (
   <EmptyState title="Produk tidak ditemukan." body="Ubah atau reset filter untuk melihat produk lain." />
         ) : (
           <Table caption="Daftar produk">
