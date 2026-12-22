@@ -81,7 +81,10 @@ export function LoginPage() {
           required
         />
         <PasswordField label="Kata sandi" name="password" autoComplete="current-password" value={password} onChange={setPassword} />
-        <Checkbox size="lg" label="Ingat saya" name="remember" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+        <div className="auth-row">
+          <Checkbox size="lg" label="Ingat saya" name="remember" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+          <TextLink to="/lupa-password">Lupa kata sandi?</TextLink>
+        </div>
         <Button type="submit" size="lg" block disabled={submitting}>
           Masuk
           <img src={arrow} alt="" width="21.5238" height="21.5238" />

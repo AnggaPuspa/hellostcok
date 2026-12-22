@@ -86,6 +86,58 @@ export async function login(email: string, password: string): Promise<LoginResul
   }
 }
 
+export type PasswordResult =
+  | { ok: true }
+  | { ok: false; message: string; kind: 'field' | 'token' | 'general' }
+
+export const resetLinkInvalidMessage = 'Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan baru.'
+
+function firstField(error: ApiError, name: string) {
+  const value = error.fields?.[name]
+  const text = Array.isArray(value) ? value[0] : value
+  if (!text) return null
+  return text.startsWith('validation.') ? 'Data tidak valid.' : text
+}
+
+function passwordFailure(error: unknown, fieldName: string): PasswordResult {
+  if (error instanceof ApiError) {
+    if (error.status === 429) {
+      return { ok: false, kind: 'general', message: 'Terlalu banyak percobaan. Tunggu sekitar satu menit lalu coba lagi.' }
+    }
+    if (error.status === 422) {
+      if (error.code === 'TOKEN_INVALID_OR_EXPIRED') return { ok: false, kind: 'token', message: resetLinkInvalidMessage }
+      if (fieldName === 'token') {
+        const tokenDetail = firstField(error, 'token')
+        if (tokenDetail && tokenDetail !== 'Data tidak valid.') {
+          return { ok: false, kind: 'token', message: resetLinkInvalidMessage }
+        }
+      }
+      const detail = firstField(error, fieldName) ?? firstField(error, 'password')
+      return { ok: false, kind: 'field', message: detail ?? error.message }
+    }
+    if (error.status < 500) return { ok: false, kind: 'general', message: error.message }
+  }
+  return { ok: false, kind: 'general', message: serverTroubleMessage }
+}
+
+export async function forgotPassword(email: string): Promise<PasswordResult> {
+  try {
+    await api('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
+    return { ok: true }
+  } catch (error) {
+    return passwordFailure(error, 'email')
+  }
+}
+
+export async function resetPassword(token: string, password: string): Promise<PasswordResult> {
+  try {
+    await api('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, password }) })
+    return { ok: true }
+  } catch (error) {
+    return passwordFailure(error, 'token')
+  }
+}
+
 export type RegisterResult = { ok: true } | { ok: false; message: string; field: 'email' | null }
 
 let registering: Promise<RegisterResult> | null = null

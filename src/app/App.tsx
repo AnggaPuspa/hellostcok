@@ -1,5 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { LoginPage } from '@/features/auth/ui/LoginPage.tsx'
+import { ForgotPasswordPage } from '@/features/auth/ui/ForgotPasswordPage.tsx'
+import { ResetPasswordPage } from '@/features/auth/ui/ResetPasswordPage.tsx'
 import { RegisterPage } from '@/features/auth/ui/RegisterPage.tsx'
 import { LandingPage } from '@/features/landing/ui/LandingPage.tsx'
 import { StatusPage } from '@/features/status/ui/StatusPage.tsx'
@@ -48,6 +50,8 @@ export function App() {
         <Route path="/keamanan" element={<SecurityPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/lupa-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route
           element={
             <RequireAuth>
