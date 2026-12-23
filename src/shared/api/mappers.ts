@@ -210,6 +210,17 @@ function transactionHref(tx: ApiTransaction) {
   return undefined
 }
 
+function dayTitle(point: { date?: string; start_ms: number }) {
+  // Full date for chart tooltips, e.g. "Sabtu, 6 Des 2026".
+  const match = point.date?.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }
+  if (match) {
+    const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+    return new Intl.DateTimeFormat('id-ID', { ...options, timeZone: 'UTC' }).format(day)
+  }
+  return new Intl.DateTimeFormat('id-ID', options).format(new Date(point.start_ms))
+}
+
 function dayLabel(point: { date?: string; start_ms: number }) {
   // The server buckets by store-local day and sends that day as YYYY-MM-DD, so prefer it over browser time.
   const match = point.date?.match(/^\d{4}-(\d{2})-(\d{2})$/)
@@ -226,11 +237,6 @@ export function toDashboardView(
   const greetedAt = formatTimestamp(Date.now())
   const { cards, previous, compareLabel, periodLabel } = source
   const totalQty = cards.inbound_qty + cards.outbound_qty
-  const peakIndex = source.series.reduce(
-    (best, point, index, list) =>
-      point.inbound_qty + point.outbound_qty > list[best].inbound_qty + list[best].outbound_qty ? index : best,
-    0,
-  )
   const days = Math.max(1, source.series.length)
   const rankMeta = (count: number) => (count === 0 ? periodLabel : `${count} produk · ${periodLabel}`)
 
@@ -277,11 +283,11 @@ export function toDashboardView(
       score: formatNumber(totalQty),
       scoreLabel: 'Qty masuk + keluar',
       legend: ['Masuk (IN)', 'Keluar (OUT)'],
-      bars: source.series.map((point, index) => ({
+      bars: source.series.map((point) => ({
         label: dayLabel(point),
+        title: dayTitle(point),
         value: point.inbound_qty,
         second: point.outbound_qty,
-        peak: index === peakIndex && point.inbound_qty + point.outbound_qty > 0,
       })),
     },
     isEmpty: totalQty === 0 && cards.adjust_qty === 0,
