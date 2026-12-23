@@ -10,11 +10,14 @@ type DialogProps = {
   note?: ReactNode
   cancelLabel?: string
   confirmLabel: string
+  confirmDisabled?: boolean
+  /** Extra content (for example form fields) shown above the buttons. */
+  children?: ReactNode
   onCancel: () => void
   onConfirm: () => void
 }
 
-export function Dialog({ title, body, detail, note, cancelLabel, confirmLabel, onCancel, onConfirm }: DialogProps) {
+export function Dialog({ title, body, detail, note, cancelLabel, confirmLabel, confirmDisabled = false, children, onCancel, onConfirm }: DialogProps) {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') onCancel()
@@ -36,13 +39,14 @@ export function Dialog({ title, body, detail, note, cancelLabel, confirmLabel, o
         {body ? <Text>{body}</Text> : null}
         {detail ? <Text className="hs-dialog-detail">{detail}</Text> : null}
         {note ? <Text className="hs-dialog-note">{note}</Text> : null}
+        {children ? <div className="hs-dialog-fields">{children}</div> : null}
         <div className="hs-dialog-actions">
           {cancelLabel ? (
             <Button variant="secondary" onClick={onCancel}>
               {cancelLabel}
             </Button>
           ) : null}
-          <Button onClick={onConfirm}>{confirmLabel}</Button>
+          <Button disabled={confirmDisabled} onClick={onConfirm}>{confirmLabel}</Button>
         </div>
       </section>
     </div>

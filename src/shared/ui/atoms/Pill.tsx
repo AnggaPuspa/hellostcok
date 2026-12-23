@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 type PillProps = {
-  tone: 'up' | 'down'
+  tone: 'up' | 'down' | 'neutral'
   children: ReactNode
 }
 

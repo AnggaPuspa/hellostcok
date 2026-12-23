@@ -326,6 +326,7 @@ body:has(.app-frame) {
 
 .dash-pill-up { background: #f0fdf4; color: #15803d; }
 .dash-pill-down { background: #fef2f2; color: #b91c1c; }
+.dash-pill-neutral { background: var(--surface-subtle); color: var(--text-secondary); }
 
 .dash-score {
   display: flex;

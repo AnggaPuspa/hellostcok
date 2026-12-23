@@ -4,7 +4,7 @@ import { Text } from '../atoms/Text.tsx'
 type MetricProps = {
   label: string
   value: string
-  tone: 'up' | 'down'
+  tone: 'up' | 'down' | 'neutral'
   note: string
   detail: string
 }

@@ -1,6 +1,7 @@
 import type { Role } from '@/features/auth/model/session.ts'
 import bell from '@/assets/nav/bell.svg'
 import dashboard from '@/assets/nav/dashboard.svg'
+import amortisasi from '@/assets/nav/amortisasi.svg'
 import laporan from '@/assets/nav/laporan.svg'
 import logo from '@/assets/nav/logo.svg'
 import opname from '@/assets/nav/opname.svg'
@@ -35,6 +36,7 @@ export const navItems: NavItem[] = [
   { to: '/barang-rusak', label: 'Barang Rusak', icon: rusak, width: 24, height: 24, end: false, roles: ['admin', 'petugas'] },
   { to: '/opname', label: 'Opname', icon: opname, width: 18.48, height: 22.06, end: false, roles: ['admin'] },
   { to: '/laporan', label: 'Laporan', icon: laporan, width: 19.98, height: 20.2, end: false, roles: ['admin', 'pemilik'] },
+  { to: '/amortisasi', label: 'Amortisasi', icon: amortisasi, width: 22, height: 22, end: false, roles: ['admin', 'pemilik'] },
   { to: '/langganan', label: 'Langganan', icon: penjualan, width: 22.947, height: 21.4375, end: false, roles: ['admin'] },
   { to: '/pengguna', label: 'Pengguna', icon: pengguna, width: 24, height: 24, end: false, roles: ['admin'] },
 ]

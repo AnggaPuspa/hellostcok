@@ -13,6 +13,9 @@ import { RequireAuth } from '@/features/auth/ui/RequireAuth.tsx'
 import { RequireRole } from '@/features/auth/ui/RequireRole.tsx'
 import { BillingFinishPage } from '@/features/billing/ui/BillingFinishPage.tsx'
 import { BillingPage } from '@/features/billing/ui/BillingPage.tsx'
+import { AmortizationDetailPage } from '@/features/amortization/ui/AmortizationDetailPage.tsx'
+import { AmortizationFormPage } from '@/features/amortization/ui/AmortizationFormPage.tsx'
+import { AmortizationPage } from '@/features/amortization/ui/AmortizationPage.tsx'
 import { DashboardPage } from '@/features/dashboard/ui/DashboardPage.tsx'
 import { UserFormPage } from '@/features/auth/ui/UserFormPage.tsx'
 import { UserResultPage } from '@/features/auth/ui/UserResultPage.tsx'
@@ -82,6 +85,10 @@ export function App() {
           <Route path="/opname/:id" element={<OpnameDetailPage />} />
           <Route path="/laporan" element={<ReportPage />} />
           <Route path="/laporan/:sku" element={<ReportDetailPage />} />
+          <Route path="/amortisasi" element={<AmortizationPage />} />
+          <Route path="/amortisasi/tambah" element={<AmortizationFormPage />} />
+          <Route path="/amortisasi/:id" element={<AmortizationDetailPage />} />
+          <Route path="/amortisasi/:id/ubah" element={<AmortizationFormPage />} />
           <Route path="/langganan" element={<BillingPage />} />
           <Route path="/langganan/selesai" element={<BillingFinishPage />} />
           <Route path="/pengguna" element={<UsersPage />} />
