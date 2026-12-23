@@ -13,7 +13,6 @@ import { Card } from '@/shared/ui/molecules/Card.tsx'
 import { PageHeader } from '@/shared/ui/molecules/PageHeader.tsx'
 import { ActiveFilters } from '@/shared/ui/molecules/ActiveFilters.tsx'
 import { FilterPopover } from '@/shared/ui/molecules/FilterPopover.tsx'
-import { ListToolbar } from '@/shared/ui/molecules/ListToolbar.tsx'
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '@/shared/ui/molecules/Table.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
@@ -124,9 +123,11 @@ export function ReportPage() {
     <section className="dash-page">
       <PageHeader section="Laporan" detail={`${stamp()} · ${who}`} />
       {isOwner ? <Pill tone="up">{ownerReadOnlyLabel}</Pill> : null}
-      <Card title="Laporan stok" className="product-card">
-        <ListToolbar
-          filter={
+      <Card
+        title="Laporan stok"
+        className="product-card"
+        actions={
+          <>
             <FilterPopover
               values={{ range: applied.range as string, sku: applied.sku, from: applied.from, to: applied.to }}
               count={(applied.range !== 'today' ? 1 : 0) + (applied.sku ? 1 : 0)}
@@ -159,13 +160,12 @@ export function ReportPage() {
                 </>
               )}
             </FilterPopover>
-          }
-          secondary={
             <Button variant="secondary" onClick={() => void prepareExport()}>
               Ekspor CSV
             </Button>
-          }
-        />
+          </>
+        }
+      >
         <ActiveFilters
           filters={[
             applied.range !== 'today'

@@ -110,19 +110,10 @@ export function OpnamePage() {
   return (
     <section className="dash-page">
       <PageHeader section="Opname" detail={`${stamp()} · ${session?.name ?? ''}`} />
-      <Card title="Daftar koreksi opname">
-        <ListToolbar
-          search={
-            <TextField
-              hideLabel
-              label="Cari"
-              name="opname-search"
-              value={search}
-              placeholder="Cari kode / nama / SKU"
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          }
-          filter={
+      <Card
+        title="Daftar koreksi opname"
+        actions={
+          <>
             <FilterPopover
               values={{ petugas: staff, periode: list.periodMs ? list.range : '', from: list.from, to: list.to }}
               count={[staff, list.periodMs ? list.range : ''].filter(Boolean).length}
@@ -145,13 +136,24 @@ export function OpnamePage() {
                 </>
               )}
             </FilterPopover>
-          }
-          secondary={
             <Button variant="secondary" onClick={() => void exportCsv()}>
               Ekspor CSV
             </Button>
+            <Button onClick={() => navigate('/opname/baru')}>Koreksi baru</Button>
+          </>
+        }
+      >
+        <ListToolbar
+          search={
+            <TextField
+              hideLabel
+              label="Cari"
+              name="opname-search"
+              value={search}
+              placeholder="Cari kode / nama / SKU"
+              onChange={(event) => setSearch(event.target.value)}
+            />
           }
-          primary={<Button onClick={() => navigate('/opname/baru')}>Koreksi baru</Button>}
         />
         <ActiveFilters filters={chips} onReset={list.reset} />
         {!meta && !failed ? (

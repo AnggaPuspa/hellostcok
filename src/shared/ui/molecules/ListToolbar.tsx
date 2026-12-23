@@ -2,21 +2,16 @@ import type { ReactNode } from 'react'
 
 type ListToolbarProps = {
   search?: ReactNode
-  filter?: ReactNode
-  secondary?: ReactNode
-  primary?: ReactNode
 }
 
-/** One row above a table: search on the left, Filter then secondary then primary action on the right. */
-export function ListToolbar({ search, filter, secondary, primary }: ListToolbarProps) {
+/**
+ * Search row above a table. The Filter, export and primary action buttons live in the
+ * card title row instead (see the `actions` prop of Card).
+ */
+export function ListToolbar({ search }: ListToolbarProps) {
   return (
     <div className="list-toolbar">
       <div className="list-toolbar-search">{search}</div>
-      <div className="list-toolbar-actions">
-        {filter}
-        {secondary}
-        {primary}
-      </div>
     </div>
   )
 }

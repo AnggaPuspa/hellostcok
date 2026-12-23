@@ -265,6 +265,14 @@ select.hs-input { appearance: none; }
   box-shadow: var(--shadow);
   padding: 16px 20px 20px;
 }
+.hs-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hs-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .hs-card-rule {
   height: 1px;
   margin: 16px -21px 20px;
@@ -722,7 +730,6 @@ select.hs-input { appearance: none; }
   gap: 12px;
 }
 .list-toolbar-search { flex: 1 1 260px; max-width: 420px; }
-.list-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .filter-root { position: relative; }
 .filter-button.hs-btn { display: inline-flex; align-items: center; gap: 8px; }
 .filter-button.is-active.hs-btn { border-color: var(--action); color: var(--soft-ink); background: var(--soft-bg); }
@@ -769,7 +776,7 @@ select.hs-input { appearance: none; }
 
 @media (max-width: 640px) {
   .list-toolbar-search { flex-basis: 100%; max-width: none; }
-  .list-toolbar-actions { width: 100%; margin-left: 0; }
+  .hs-card-actions { width: 100%; margin-left: 0; }
   .filter-backdrop {
     display: block;
     position: fixed;
