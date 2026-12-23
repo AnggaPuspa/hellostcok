@@ -154,19 +154,10 @@ export function ProductPage() {
     <section className="dash-page">
       <PageHeader section="Produk" detail={`${when} · ${session?.name ?? ''}`} />
 
-      <Card title="Daftar produk">
-        <ListToolbar
-          search={
-            <TextField
-              hideLabel
-              label="Cari"
-              name="product-search"
-              value={search}
-              placeholder="Cari nama / SKU / barcode"
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          }
-          filter={
+      <Card
+        title="Daftar produk"
+        actions={
+          <>
             <FilterPopover
               values={{ kategori: category, lokasi: location, urut: sort }}
               count={[category, location, sort].filter(Boolean).length}
@@ -203,13 +194,24 @@ export function ProductPage() {
                 </>
               )}
             </FilterPopover>
-          }
-          secondary={
             <Button variant="secondary" onClick={() => void exportCsv()}>
               Ekspor CSV
             </Button>
+            <Button onClick={() => navigate('/produk/tambah')}>Tambah produk</Button>
+          </>
+        }
+      >
+        <ListToolbar
+          search={
+            <TextField
+              hideLabel
+              label="Cari"
+              name="product-search"
+              value={search}
+              placeholder="Cari nama / SKU / barcode"
+              onChange={(event) => setSearch(event.target.value)}
+            />
           }
-          primary={<Button onClick={() => navigate('/produk/tambah')}>Tambah produk</Button>}
         />
         <ActiveFilters filters={chips} onReset={list.reset} />
 

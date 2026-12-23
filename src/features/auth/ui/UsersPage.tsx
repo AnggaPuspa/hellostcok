@@ -127,19 +127,11 @@ export function UsersPage() {
     <section className="dash-page">
       <PageHeader section="Kelola User" detail={`${when} · ${session?.name ?? ''}`} />
 
-      <Card title="Daftar user" className="product-card">
-        <ListToolbar
-          search={
-            <TextField
-              hideLabel
-              label="Cari"
-              name="user-search"
-              value={query}
-              placeholder="Cari nama / email"
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          }
-          filter={
+      <Card
+        title="Daftar user"
+        className="product-card"
+        actions={
+          <>
             <FilterPopover
               values={{ status: status === 'all' ? '' : status }}
               count={status === 'all' ? 0 : 1}
@@ -155,8 +147,21 @@ export function UsersPage() {
                 </SelectField>
               )}
             </FilterPopover>
+            <Button onClick={() => navigate('/pengguna/tambah')}>Tambah user</Button>
+          </>
+        }
+      >
+        <ListToolbar
+          search={
+            <TextField
+              hideLabel
+              label="Cari"
+              name="user-search"
+              value={query}
+              placeholder="Cari nama / email"
+              onChange={(event) => setQuery(event.target.value)}
+            />
           }
-          primary={<Button onClick={() => navigate('/pengguna/tambah')}>Tambah user</Button>}
         />
         <ActiveFilters
           filters={[

@@ -106,12 +106,10 @@ export function DamagePage() {
   return (
     <section className="dash-page">
       <PageHeader section="Barang Rusak" detail={`${stamp()} · ${session?.name ?? ''}`} />
-      <Card title="Daftar barang rusak">
-        <ListToolbar
-          search={
-            <TextField hideLabel label="Cari" name="damage-search" value={search} placeholder="Cari kode / nama / SKU" onChange={(event) => setSearch(event.target.value)} />
-          }
-          filter={
+      <Card
+        title="Daftar barang rusak"
+        actions={
+          <>
             <FilterPopover
               values={{ disposisi: disposition, periode: list.periodMs ? list.range : '', from: list.from, to: list.to }}
               count={[disposition, list.periodMs ? list.range : ''].filter(Boolean).length}
@@ -132,16 +130,18 @@ export function DamagePage() {
                 </>
               )}
             </FilterPopover>
-          }
-          secondary={
             <Button variant="secondary" onClick={() => void exportCsv()}>
               Ekspor CSV
             </Button>
-          }
-          primary={
-            session?.role === 'petugas' ? (
+            {session?.role === 'petugas' ? (
               <Button onClick={() => navigate('/barang-rusak/baru')}>Catatan baru</Button>
-            ) : undefined
+            ) : undefined}
+          </>
+        }
+      >
+        <ListToolbar
+          search={
+            <TextField hideLabel label="Cari" name="damage-search" value={search} placeholder="Cari kode / nama / SKU" onChange={(event) => setSearch(event.target.value)} />
           }
         />
         <ActiveFilters filters={chips} onReset={list.reset} />

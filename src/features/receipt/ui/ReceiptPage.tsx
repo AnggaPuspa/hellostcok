@@ -121,19 +121,10 @@ export function ReceiptPage({ kind = 'in' }: { kind?: FlowKind }) {
   return (
     <section className="dash-page">
       <PageHeader section={flow.section} detail={`${stamp()} · ${session?.name ?? ''}`} />
-      <Card title={flow.listTitle}>
-        <ListToolbar
-          search={
-            <TextField
-              hideLabel
-              label="Cari"
-              name={`${kind}-search`}
-              value={search}
-              placeholder="Cari kode / nama / SKU"
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          }
-          filter={
+      <Card
+        title={flow.listTitle}
+        actions={
+          <>
             <FilterPopover
               values={{ kondisi: condition, petugas: staff, periode: list.periodMs ? list.range : '', from: list.from, to: list.to }}
               count={[condition, staff, list.periodMs ? list.range : ''].filter(Boolean).length}
@@ -164,16 +155,25 @@ export function ReceiptPage({ kind = 'in' }: { kind?: FlowKind }) {
                 </>
               )}
             </FilterPopover>
-          }
-          secondary={
             <Button variant="secondary" onClick={() => void exportCsv()}>
               Ekspor CSV
             </Button>
-          }
-          primary={
-            session?.role === 'petugas' ? (
+            {session?.role === 'petugas' ? (
               <Button onClick={() => navigate(`${flow.listPath}/baru`)}>{flow.newLabel}</Button>
-            ) : undefined
+            ) : undefined}
+          </>
+        }
+      >
+        <ListToolbar
+          search={
+            <TextField
+              hideLabel
+              label="Cari"
+              name={`${kind}-search`}
+              value={search}
+              placeholder="Cari kode / nama / SKU"
+              onChange={(event) => setSearch(event.target.value)}
+            />
           }
         />
         <ActiveFilters filters={chips} onReset={list.reset} />
