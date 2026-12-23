@@ -42,7 +42,18 @@ function saveSession(session: Session) {
 export function getSession() {
   const raw = localStorage.getItem(sessionKey)
   if (!raw) return null
-  return JSON.parse(raw) as Session
+  try {
+    const parsed = JSON.parse(raw) as Session
+    if (!parsed || typeof parsed !== 'object' || typeof parsed.email !== 'string' || typeof parsed.role !== 'string') {
+      throw new Error('Bentuk sesi tidak valid')
+    }
+    return parsed
+  } catch {
+    // A corrupt or legacy-format stored session must degrade to
+    // "logged out", never crash render (and white-screen) on refresh.
+    localStorage.removeItem(sessionKey)
+    return null
+  }
 }
 
 export function logout() {
