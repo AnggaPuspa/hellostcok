@@ -168,12 +168,11 @@ export function DashboardPage() {
             </div>
           }
         >
-          <Suspense fallback={<div className="dash-plot" />}>
+          <Suspense fallback={<div className="chart"><div className="chart-frame" /></div>}>
             <BarChart
               bars={dashboard.performance.bars}
               average={dashboard.performance.average}
               averageLabel={dashboard.performance.averageLabel}
-              rangeLabel={dashboard.performance.range}
               legend={dashboard.performance.legend}
             />
           </Suspense>

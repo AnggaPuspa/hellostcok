@@ -8,9 +8,10 @@ export type DashboardMetric = {
 
 export type DashboardBar = {
   label: string
+  /** Full date shown in the chart tooltip. */
+  title?: string
   value: number
   second?: number
-  peak?: boolean
 }
 
 export type DashboardHistoryItem = {
