@@ -175,8 +175,8 @@ export function AmortizationFormPage() {
             <div className="product-pair">
               <SelectField label="Kategori" name="amort-category" value={draft.category} onChange={(event) => change({ category: event.target.value })}>
                 {amortizationCategories.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
+                  <option key={item.id} value={item.id}>
+                    {item.label}
                   </option>
                 ))}
               </SelectField>
@@ -229,8 +229,8 @@ export function AmortizationFormPage() {
                 onBlur={() => touch('lifeMonths')}
                 onChange={(event) => change({ lifeMonths: event.target.value })}
               />
-              <SelectField label="Metode" name="amort-method" value="straight_line" disabled onChange={() => undefined}>
-                <option value="straight_line">{methodLabel}</option>
+              <SelectField label="Metode" name="amort-method" value="garis_lurus" disabled onChange={() => undefined}>
+                <option value="garis_lurus">{methodLabel}</option>
               </SelectField>
             </div>
             <TextareaField
