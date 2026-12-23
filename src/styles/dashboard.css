@@ -337,81 +337,10 @@ body:has(.app-frame) {
 .dash-score .dash-figure { font-size: 22px; line-height: 28px; }
 
 .dash-plot {
-  --plot: 180px;
   position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
   height: 250px;
-  margin: 16px 20px 0;
+  margin: 16px 4px 0;
 }
-
-.dash-avg {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 1px solid #087f6c;
-  pointer-events: none;
-}
-
-.dash-avg span {
-  position: absolute;
-  top: 0;
-  right: 0;
-  transform: translateY(-100%);
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: #087f6c;
-  color: white;
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.dash-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.dash-col .is-peak { color: #098d79; }
-.dash-month.is-peak { color: var(--ink); font-weight: 700; }
-
-.dash-bar {
-  width: min(56px, 78%);
-  border-radius: 12px;
-  background: #f2f3ee;
-}
-
-.dash-bar.is-peak { background: #12c09e; }
-.dash-bar.is-second { background: #cfd3c8; }
-.dash-bar.is-second.is-peak { background: #cfd3c8; }
-
-.dash-bars {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 3px;
-  width: 100%;
-  height: var(--plot);
-  margin-top: auto;
-}
-
-.dash-bars .dash-bar { width: min(28px, 42%); border-radius: 8px 8px 4px 4px; }
-.dash-bars .dash-bar:only-child { width: min(56px, 78%); }
-.dash-plot.is-dense { gap: 2px; }
-.dash-plot.is-dense .dash-col { font-size: 9px; }
-.dash-plot.is-dense .dash-col > span:first-child { display: none; }
-.dash-plot.is-dense .dash-bars { gap: 1px; }
-.dash-plot.is-dense .dash-month { display: flex; justify-content: center; width: 0; min-height: 14px; overflow: visible; white-space: nowrap; font-size: 11px; }
 
 .dash-plot-foot {
   display: flex;
@@ -531,5 +460,5 @@ body:has(.app-frame) {
   .dash-metric { border-left: 0; border-top: 1px solid var(--border); }
   .dash-metric:first-child { border-top: 0; }
   .dash-period-custom { flex-direction: column; align-items: stretch; }
-  .dash-plot { --plot: 120px; height: 190px; }
+  .dash-plot { height: 190px; }
 }
