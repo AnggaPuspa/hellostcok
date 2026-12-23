@@ -67,10 +67,12 @@ export type AuthTokenPayload = {
 }
 
 function msToIso(ms: number) {
-  return new Date(ms).toISOString()
+  const date = new Date(ms)
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString()
 }
 
 function formatTimestamp(ms: number) {
+  if (!Number.isFinite(ms)) return '-'
   return new Intl.DateTimeFormat('id-ID', {
     day: 'numeric',
     month: 'short',
@@ -218,6 +220,7 @@ function dayTitle(point: { date?: string; start_ms: number }) {
     const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
     return new Intl.DateTimeFormat('id-ID', { ...options, timeZone: 'UTC' }).format(day)
   }
+  if (!Number.isFinite(point.start_ms)) return '-'
   return new Intl.DateTimeFormat('id-ID', options).format(new Date(point.start_ms))
 }
 
@@ -226,6 +229,7 @@ function dayLabel(point: { date?: string; start_ms: number }) {
   const match = point.date?.match(/^\d{4}-(\d{2})-(\d{2})$/)
   if (match) return `${match[2]}/${match[1]}`
   const ms = point.start_ms
+  if (!Number.isFinite(ms)) return '-'
   return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: '2-digit' }).format(new Date(ms))
 }
 

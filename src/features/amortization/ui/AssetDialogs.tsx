@@ -5,7 +5,15 @@ import { Dialog } from '@/shared/ui/molecules/Dialog.tsx'
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
 import { deleteAmortization, stopAmortization } from '../api/amortization.api.ts'
-import { deleteBlockedBody, deleteBlockedNote, dayInputToMs, msToDayInput, todayInput } from '../model/amortization.form.ts'
+import {
+  dayInputToMs,
+  deleteBlockedBody,
+  deleteBlockedNote,
+  maxReasonLength,
+  minReasonLength,
+  msToDayInput,
+  todayInput,
+} from '../model/amortization.form.ts'
 import type { Amortization } from '../model/amortization.types.ts'
 
 type StopProps = {
@@ -25,7 +33,10 @@ export function StopAssetDialog({ asset, onClose, onStopped }: StopProps) {
   const earliest = msToDayInput(asset.acquiredAt)
   const dateProblem =
     dayInputToMs(date) === null ? 'Tanggal berhenti wajib diisi.' : date < earliest ? 'Tanggal berhenti tidak boleh sebelum tanggal perolehan.' : undefined
-  const valid = !dateProblem && reason.trim().length > 0
+  const reasonLength = reason.trim().length
+  const reasonProblem =
+    reasonLength > 0 && reasonLength < minReasonLength ? `Alasan minimal ${minReasonLength} karakter.` : reasonLength > maxReasonLength ? `Alasan maksimal ${maxReasonLength} karakter.` : undefined
+  const valid = !dateProblem && reasonLength >= minReasonLength && !reasonProblem
 
   async function confirm() {
     const stoppedAt = dayInputToMs(date)
@@ -70,6 +81,8 @@ export function StopAssetDialog({ asset, onClose, onStopped }: StopProps) {
         name="stop-reason"
         value={reason}
         placeholder="Mis. aset dijual atau rusak berat"
+        invalid={Boolean(reasonProblem)}
+        hint={reasonProblem}
         onChange={(event) => setReason(event.target.value)}
       />
     </Dialog>

@@ -22,7 +22,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell,
 import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
 import { exportAmortizations, getAmortizationSummary, listAmortizations } from '../api/amortization.api.ts'
-import { formatDay, hasStarted, statusFilters, statusLabel, statusTone } from '../model/amortization.form.ts'
+import { categoryLabel, formatDay, hasStarted, statusFilters, statusLabel, statusTone } from '../model/amortization.form.ts'
 import { amortizationCategories, type Amortization, type AmortizationSummary } from '../model/amortization.types.ts'
 import { DeleteAssetDialog, StopAssetDialog } from './AssetDialogs.tsx'
 
@@ -98,7 +98,7 @@ export function AmortizationPage() {
   const chips = [
     q.trim() ? { id: 'q', label: `Cari: ${q.trim()}`, onRemove: () => update({ q: undefined }) } : null,
     status ? { id: 'status', label: `Status: ${statusLabel[status as keyof typeof statusLabel] ?? status}`, onRemove: () => update({ status: undefined }) } : null,
-    category ? { id: 'kategori', label: `Kategori: ${category}`, onRemove: () => update({ kategori: undefined }) } : null,
+    category ? { id: 'kategori', label: `Kategori: ${categoryLabel(category)}`, onRemove: () => update({ kategori: undefined }) } : null,
   ].filter((chip) => chip !== null)
 
   async function exportCsv() {
@@ -122,7 +122,7 @@ export function AmortizationPage() {
 
       <Panel title="Ringkasan amortisasi" meta="Dihitung server dari semua aset tercatat">
         <div className="dash-metrics">
-          <Metric label="Total perolehan" value={money(summary?.totalCost)} tone="neutral" note="Biaya perolehan" detail="Semua aset tercatat" />
+          <Metric label="Total perolehan" value={money(summary?.totalCost)} tone="neutral" note="Biaya perolehan" detail={summary ? `${summary.activeCount} aset aktif` : 'Semua aset tercatat'} />
           <Metric label="Beban bulan ini" value={money(summary?.monthExpense)} tone="neutral" note="Bulan berjalan" detail="Amortisasi dibebankan" />
           <Metric label="Akumulasi amortisasi" value={money(summary?.accumulated)} tone="neutral" note="Sampai hari ini" detail="Total yang sudah dibebankan" />
           <Metric label="Nilai buku" value={money(summary?.bookValue)} tone="neutral" note="Perolehan dikurangi akumulasi" detail="Nilai tercatat saat ini" />
@@ -150,8 +150,8 @@ export function AmortizationPage() {
                   <SelectField label="Kategori" name="amort-category" value={draft.kategori} onChange={(event) => set({ kategori: event.target.value })}>
                     <option value="">Semua kategori</option>
                     {amortizationCategories.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
+                      <option key={item.id} value={item.id}>
+                        {item.label}
                       </option>
                     ))}
                   </SelectField>
@@ -219,7 +219,7 @@ export function AmortizationPage() {
               {rows.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>{item.name}</TableCell>
-                  <TableCell>{item.category}</TableCell>
+                  <TableCell>{categoryLabel(item.category)}</TableCell>
                   <TableCell>{formatDay(item.acquiredAt)}</TableCell>
                   <TableCell className="hs-num">{formatRupiah(item.cost)}</TableCell>
                   <TableCell className="hs-num">{item.lifeMonths}</TableCell>

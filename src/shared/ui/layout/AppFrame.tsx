@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { SubscriptionBadge } from '@/features/billing/ui/SubscriptionBadge.tsx'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
 import { TextField } from '@/shared/ui/atoms/TextField.tsx'
 import { bellIcon, searchIcon } from './nav.ts'
+import { PageErrorBoundary } from './PageErrorBoundary.tsx'
 import { Sidebar } from './Sidebar.tsx'
 
 export function AppFrame() {
   const [collapsed, setCollapsed] = useState(false)
   const [query, setQuery] = useState('')
+  const { pathname } = useLocation()
 
   return (
     <div className={collapsed ? 'app-frame is-collapsed' : 'app-frame'}>
@@ -32,7 +34,9 @@ export function AppFrame() {
           </Button>
         </header>
         <div className="app-content">
-          <Outlet />
+          <PageErrorBoundary resetKey={pathname}>
+            <Outlet />
+          </PageErrorBoundary>
         </div>
       </div>
     </div>

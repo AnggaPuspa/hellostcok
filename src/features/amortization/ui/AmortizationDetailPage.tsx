@@ -14,6 +14,7 @@ import { useToast } from '@/shared/ui/toast/ToastProvider.tsx'
 import { failureText } from '@/shared/ui/toast/failure.ts'
 import { getAmortization } from '../api/amortization.api.ts'
 import {
+  categoryLabel,
   formatDay,
   formatPeriod,
   hasStarted,
@@ -112,7 +113,7 @@ export function AmortizationDetailPage() {
 
   const started = hasStarted(asset)
   const facts: [string, string][] = [
-    ['Kategori', asset.category],
+    ['Kategori', categoryLabel(asset.category)],
     ['Tanggal perolehan', formatDay(asset.acquiredAt)],
     ['Biaya perolehan', formatRupiah(asset.cost)],
     ['Nilai residu', formatRupiah(asset.residual)],

@@ -18,14 +18,14 @@ function toAmortization(item: ApiAmortization): Amortization {
     id: item.id,
     name: item.name,
     category: item.category,
-    acquiredAt: item.acquired_at,
+    acquiredAt: item.acquisition_date,
     cost: item.cost,
     residual: item.residual_value,
-    lifeMonths: item.life_months,
+    lifeMonths: item.useful_life_months,
     note: item.note ?? '',
     status: item.status,
     monthly: item.monthly_amount,
-    accumulated: item.accumulated,
+    accumulated: item.accumulated_amount,
     bookValue: item.book_value,
     stoppedAt: item.stopped_at,
     stopReason: item.stop_reason ?? '',
@@ -46,9 +46,10 @@ export async function getAmortizationSummary(): Promise<AmortizationSummary> {
   const item = result.data
   return {
     totalCost: item.total_cost,
-    monthExpense: item.month_expense,
-    accumulated: item.accumulated,
+    monthExpense: item.current_month_expense,
+    accumulated: item.accumulated_amount,
     bookValue: item.book_value,
+    activeCount: item.active_count,
   }
 }
 
@@ -58,7 +59,7 @@ export async function getAmortization(id: string): Promise<AmortizationDetail> {
     ...toAmortization(result.data),
     schedule: (result.data.schedule ?? []).map((row) => ({
       period: row.period,
-      expense: row.expense,
+      expense: row.amount,
       accumulated: row.accumulated,
       bookValue: row.book_value,
       status: row.status,
@@ -73,11 +74,11 @@ export async function createAmortization(input: AmortizationInput) {
     body: JSON.stringify({
       name: input.name,
       category: input.category,
-      acquired_at: input.acquiredAt,
+      acquisition_date: input.acquiredAt,
       cost: input.cost,
       residual_value: input.residual,
-      life_months: input.lifeMonths,
-      method: 'straight_line',
+      useful_life_months: input.lifeMonths,
+      method: 'garis_lurus',
       ...(input.note ? { note: input.note } : {}),
     }),
   })
@@ -89,11 +90,11 @@ export async function updateAmortization(id: string, patch: Partial<Amortization
   const body: Record<string, unknown> = {}
   if (patch.name !== undefined) body.name = patch.name
   if (patch.category !== undefined) body.category = patch.category
-  if (patch.note !== undefined) body.note = patch.note
-  if (patch.acquiredAt !== undefined) body.acquired_at = patch.acquiredAt
+  if (patch.note !== undefined) body.note = patch.note || null
+  if (patch.acquiredAt !== undefined) body.acquisition_date = patch.acquiredAt
   if (patch.cost !== undefined) body.cost = patch.cost
   if (patch.residual !== undefined) body.residual_value = patch.residual
-  if (patch.lifeMonths !== undefined) body.life_months = patch.lifeMonths
+  if (patch.lifeMonths !== undefined) body.useful_life_months = patch.lifeMonths
   const result = await api<{ data: ApiAmortization }>(`/amortizations/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(body),

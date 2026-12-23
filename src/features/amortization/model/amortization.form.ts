@@ -2,8 +2,16 @@ import { formatRupiah } from '@/shared/lib/format.ts'
 import { ApiError } from '@/shared/api/client.ts'
 import { amortizationCategories, type Amortization, type AmortizationInput, type AmortizationStatus } from './amortization.types.ts'
 
+export function categoryLabel(id: string) {
+  return amortizationCategories.find((item) => item.id === id)?.label ?? id
+}
+
 export const methodLabel = 'Garis lurus'
 export const maxLifeMonths = 600
+export const maxNameLength = 120
+export const maxNoteLength = 500
+export const minReasonLength = 3
+export const maxReasonLength = 300
 export const lockedNote = 'Dikunci karena aset sudah berjalan. Hanya nama, kategori, dan catatan yang bisa diubah.'
 
 export const statusLabel: Record<AmortizationStatus, string> = {
@@ -26,11 +34,9 @@ export const statusFilters = [
 ]
 
 const scheduleLabels: Record<string, string> = {
-  terbayar: 'Sudah dibebankan',
-  dibebankan: 'Sudah dibebankan',
+  selesai: 'Sudah dibebankan',
   berjalan: 'Bulan ini',
   mendatang: 'Mendatang',
-  dihentikan: 'Dihentikan',
 }
 
 export function scheduleStatusLabel(status: string) {
@@ -79,7 +85,7 @@ export function dayInputToMs(value: string) {
 }
 
 export function emptyDraft(): Draft {
-  return { name: '', category: amortizationCategories[0], acquiredOn: todayInput(), cost: '', residual: '0', lifeMonths: '', note: '' }
+  return { name: '', category: amortizationCategories[0].id, acquiredOn: todayInput(), cost: '', residual: '0', lifeMonths: '', note: '' }
 }
 
 export function draftFromAsset(asset: Amortization): Draft {
@@ -110,7 +116,9 @@ export function parseMonths(text: string) {
 export function validateDraft(draft: Draft): DraftErrors {
   const errors: DraftErrors = {}
   if (!draft.name.trim()) errors.name = 'Nama aset wajib diisi.'
-  if (!(amortizationCategories as readonly string[]).includes(draft.category)) errors.category = 'Pilih kategori.'
+  else if (draft.name.trim().length > maxNameLength) errors.name = `Nama aset maksimal ${maxNameLength} karakter.`
+  if (!amortizationCategories.some((item) => item.id === draft.category)) errors.category = 'Pilih kategori.'
+  if (draft.note.trim().length > maxNoteLength) errors.note = `Catatan maksimal ${maxNoteLength} karakter.`
   if (dayInputToMs(draft.acquiredOn) === null) errors.acquiredOn = 'Tanggal perolehan wajib diisi.'
 
   const cost = parseAmount(draft.cost)
@@ -135,6 +143,7 @@ export function toInput(draft: Draft): AmortizationInput | null {
 }
 
 export function formatDay(ms: number) {
+  if (!Number.isFinite(ms)) return '-'
   return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(ms))
 }
 
@@ -155,12 +164,14 @@ export function previewFor(draft: Draft, errors: DraftErrors): Preview | null {
   const life = parseMonths(draft.lifeMonths)
   const start = dayInputToMs(draft.acquiredOn)
   if (cost === null || residual === null || life === null || start === null) return null
-  const monthly = (cost - residual) / life
+  const total = cost - residual
+  const monthly = Math.floor(total / life)
+  const remainder = total - monthly * life
   const first = new Date(start)
   const last = new Date(first.getFullYear(), first.getMonth() + life - 1, 1)
   const end = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(last)
-  const approx = Number.isInteger(monthly) ? '' : '≈ '
-  return { text: `Amortisasi per bulan: ${approx}${formatRupiah(Math.round(monthly))} · selesai ${life} bulan sampai ${end}` }
+  const rest = remainder > 0 ? ' (bulan terakhir menyerap sisa)' : ''
+  return { text: `Amortisasi per bulan: ${formatRupiah(monthly)}${rest} · selesai ${life} bulan sampai ${end}` }
 }
 
 /** Map API field errors (snake_case) onto draft fields. */
@@ -169,10 +180,10 @@ export function serverErrors(error: unknown): DraftErrors {
   const map: Record<string, keyof Draft> = {
     name: 'name',
     category: 'category',
-    acquired_at: 'acquiredOn',
+    acquisition_date: 'acquiredOn',
     cost: 'cost',
     residual_value: 'residual',
-    life_months: 'lifeMonths',
+    useful_life_months: 'lifeMonths',
     note: 'note',
   }
   const errors: DraftErrors = {}
