@@ -11,9 +11,7 @@ export function toCsv(header: string[], rows: Cell[][]) {
   return [header, ...rows].map((row) => row.map(escapeCell).join(',')).join('\r\n')
 }
 
-/** UTF-8 BOM so Excel reads Indonesian text correctly. */
-export function downloadCsv(filename: string, header: string[], rows: Cell[][]) {
-  const blob = new Blob([`\uFEFF${toCsv(header, rows)}`], { type: 'text/csv;charset=utf-8' })
+export function downloadBlob(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -22,6 +20,11 @@ export function downloadCsv(filename: string, header: string[], rows: Cell[][]) 
   link.click()
   link.remove()
   URL.revokeObjectURL(url)
+}
+
+/** UTF-8 BOM so Excel reads Indonesian text correctly. */
+export function downloadCsv(filename: string, header: string[], rows: Cell[][]) {
+  downloadBlob(filename, new Blob([`\uFEFF${toCsv(header, rows)}`], { type: 'text/csv;charset=utf-8' }))
 }
 
 export function csvFilename(name: string) {

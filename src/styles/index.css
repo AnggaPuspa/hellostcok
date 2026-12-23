@@ -385,7 +385,7 @@ select.hs-input { appearance: none; }
 }
 .hs-td:first-child { padding-left: 24px; }
 .hs-td:last-child { padding-right: 24px; }
-.hs-num { text-align: right; font-variant-numeric: tabular-nums; }
+.hs-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hs-table-foot {
   padding: 16px 24px;
   color: var(--text-muted);
@@ -798,4 +798,25 @@ select.hs-input { appearance: none; }
     border-radius: 16px 16px 0 0;
     padding-bottom: max(16px, env(safe-area-inset-bottom));
   }
+}
+
+/* Textarea field, numeric table cells, and Amortisasi pages */
+.hs-textarea { min-height: 96px; border-radius: 16px; resize: vertical; }
+.hs-dialog-fields { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.amort-actions { display: flex; flex-wrap: nowrap; gap: 6px; }
+.amort-actions .hs-btn { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.amort-table .hs-th,
+.amort-table .hs-td { padding-left: 6px; padding-right: 6px; }
+.amort-table .hs-td { font-size: 13px; }
+.amort-table .hs-th { font-size: 11.5px; }
+.amort-table .hs-th:first-child,
+.amort-table .hs-td:first-child { padding-left: 16px; }
+.amort-table .hs-th:last-child,
+.amort-table .hs-td:last-child { padding-right: 16px; }
+.amort-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; width: 100%; }
+.amort-facts > div { display: flex; flex-direction: column; gap: 2px; }
+.amort-facts .hs-text:first-child { color: var(--text-muted); font-size: 12px; line-height: 18px; }
+.amort-facts .hs-text:last-child { color: var(--ink); font-size: 14px; font-weight: 600; line-height: 22px; }
+@media (max-width: 640px) {
+  .amort-facts { grid-template-columns: 1fr 1fr; }
 }

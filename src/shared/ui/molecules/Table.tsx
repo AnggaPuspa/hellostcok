@@ -4,11 +4,12 @@ import { Text } from '../atoms/Text.tsx'
 type TableProps = {
   caption: string
   children: ReactNode
+  className?: string
 }
 
-export function Table({ caption, children }: TableProps) {
+export function Table({ caption, children, className = '' }: TableProps) {
   return (
-    <div className="hs-table-wrap">
+    <div className={`hs-table-wrap ${className}`.trim()}>
       <table className="hs-table">
         <caption className="sr-only">{caption}</caption>
         {children}
