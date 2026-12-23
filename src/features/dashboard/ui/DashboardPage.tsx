@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { getSession } from '@/features/auth/model/session.ts'
 import { Button } from '@/shared/ui/atoms/Button.tsx'
@@ -7,7 +7,6 @@ import { Text } from '@/shared/ui/atoms/Text.tsx'
 import { Pill } from '@/shared/ui/atoms/Pill.tsx'
 import { periodOptions, type PeriodRange } from '@/shared/api/time-range.ts'
 import { canAccessPath, ownerReadOnlyLabel, ownerReadOnlyNote, ownerReportAction, roleTitle } from '@/shared/ui/layout/nav.ts'
-import { BarChart } from '@/shared/ui/molecules/BarChart.tsx'
 import { EmptyState } from '@/shared/ui/molecules/EmptyState.tsx'
 import { HistoryList } from '@/shared/ui/molecules/HistoryList.tsx'
 import { Metric } from '@/shared/ui/molecules/Metric.tsx'
@@ -20,6 +19,9 @@ import { failureText } from '@/shared/ui/toast/failure.ts'
 import { SubscriptionBanner } from '@/features/billing/ui/SubscriptionBanner.tsx'
 import { getDashboard } from '../api/dashboard.api.ts'
 import type { DashboardPanelRows, DashboardView } from '../model/dashboard.types.ts'
+
+// Chart.js is only needed on this page, so it loads as its own chunk.
+const BarChart = lazy(() => import('@/shared/ui/molecules/BarChart.tsx').then((module) => ({ default: module.BarChart })))
 
 const periodIds = periodOptions.map((item) => item.id)
 const isoDay = /^\d{4}-\d{2}-\d{2}$/
@@ -166,13 +168,15 @@ export function DashboardPage() {
             </div>
           }
         >
-          <BarChart
-            bars={dashboard.performance.bars}
-            average={dashboard.performance.average}
-            averageLabel={dashboard.performance.averageLabel}
-            rangeLabel={dashboard.performance.range}
-            legend={dashboard.performance.legend}
-          />
+          <Suspense fallback={<div className="dash-plot" />}>
+            <BarChart
+              bars={dashboard.performance.bars}
+              average={dashboard.performance.average}
+              averageLabel={dashboard.performance.averageLabel}
+              rangeLabel={dashboard.performance.range}
+              legend={dashboard.performance.legend}
+            />
+          </Suspense>
         </Panel>
 
         <Panel title={dashboard.history.title} meta={dashboard.history.meta}>
